@@ -37,3 +37,8 @@ secrets/
 
 # ---- Build output ----
 src-tauri/target/
+
+# build leftovers from the type check
+*.tsbuildinfo
+vite.config.js
+vite.config.d.ts

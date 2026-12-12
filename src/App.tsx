@@ -1,32 +1,61 @@
-// App.tsx: draws the pixel lily on a canvas and plays the bloom.
+// App.tsx: the flower window. It shows ONE flower at a time and decides which one.
 //
-// The bloom has three parts:
-//   opening : 3 seconds, the lily goes from a bud to fully open, frame by frame
-//   open    : 6 seconds, it stays open
-//   closing : 4 seconds, it folds shut frame by frame, and in the last second
-//             the squares disappear one by one (a "fade" that stays crisp)
-// When it is finished the window hides itself. Clicking the flower folds it early.
+// The day, in order (times come from Settings):
+//   before the start time : nothing on screen
+//   at the start time     : the flower of that hour opens (3 seconds)
+//   during the workday    : it stays on screen; its petals show how much of the day is left
+//   at the end time       : the flower of that hour slowly closes (about 8 seconds)
+//   then                  : the evening card asks two small questions and offers one idea
+//   after that            : the flower stays closed and a little dim, with no sound
+//
+// On top of all that, a "bloom" can happen at any time (a meeting 10 minutes away, or
+// "Bloom now" in the tray): the meeting's flower opens for 13 seconds, then the day's
+// flower comes back. Clicking a bloom folds it early.
 
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { FRAME_COUNT, GRID, GRID_LINE, PALETTES, type Theme } from "./pixel";
 import { FLOWERS, flowerForHour, type FlowerId } from "./flowers";
+import { closingFlower, openingFlower, type Profile, DEFAULT_PROFILE } from "./profile";
+import { DIM_ALPHA, dayKey, phaseAt, remainingFraction, workFrame } from "./day";
+import { glowPalette, todaysGlow } from "./sun";
+import { EMPTY_FEEDBACK, type Feedback } from "./ideas";
+import { loadDay, loadFeedback, loadProfile, saveDay, saveFeedback, type DayRecord } from "./storage";
+import Evening from "./Evening";
 
-const OPEN_MS = 3000;
-const HOLD_MS = 6000;
-const CLOSE_MS = 4000;
-const DISSOLVE_MS = 1000; // the last part of closing, when squares vanish
+// ---- timings
+const OPEN_MS = 3000; //     a bloom opens
+const HOLD_MS = 6000; //     a bloom stays open
+const CLOSE_MS = 4000; //    a bloom closes
+const DISSOLVE_MS = 1000; // the last part of any closing, when squares vanish
 const DISSOLVE_STEPS = 8; // the fade happens in 8 jumps, never smoothly
-const CELL_CSS_PX = 7; // each square is 7 screen pixels wide
+const WAKE_MS = 3000; //     the day's flower opens at the start time
+const DAY_CLOSE_MS = 9000; // the day's flower closes: 1s to change flower, then 8s closing
+const CELL_CSS_PX = 7; //    each square is 7 screen pixels wide
 
-type Phase = "idle" | "opening" | "open" | "closing";
+// ---- window sizes (in screen points)
+const SMALL = { width: 224, height: 224 };
+const WITH_CARD = { width: 340, height: 500 };
 
-interface Show {
-  phase: Phase;
-  startedAt: number; // when this phase began (ms)
-  closeFrom: number; // the frame we were on when closing began
+// What to paint right now.
+interface Sample {
+  flower: FlowerId;
+  frame: number;
+  fade: number; //  0 = every square, 1 = none (squares vanish in steps)
+  alpha: number; // 1 = normal, lower = dimmed
+  glow: number; //  0 = none, 1 = full sunset glow
 }
+
+// A short animation. `sample` says what to paint t milliseconds in; it returns null at the end.
+interface Anim {
+  startedAt: number;
+  sample: (t: number) => Sample | null;
+  done: () => void;
+}
+
+// What the flower is doing at the moment (apart from a bloom, which sits on top).
+type Mode = "hidden" | "work" | "closing" | "after";
 
 // Windows tells the page whether the desktop is in dark mode.
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -38,17 +67,34 @@ function squareLuck(x: number, y: number): number {
   return ((h >>> 0) % 1000) / 1000;
 }
 
+// The fade at the end of a closing, in 8 jumps. `intoClosing` = ms since the closing began.
+function dissolve(intoClosing: number, closeMs: number): number {
+  const d = Math.max(0, (intoClosing - (closeMs - DISSOLVE_MS)) / DISSOLVE_MS);
+  return Math.floor(Math.min(1, d) * DISSOLVE_STEPS) / DISSOLVE_STEPS;
+}
+
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const show = useRef<Show>({ phase: "idle", startedAt: 0, closeFrom: 0 });
+
+  // ---- things the animation and the clock share (refs, so every handler sees the latest)
+  const anim = useRef<Anim | null>(null);
   const raf = useRef(0);
   const lastDrawn = useRef("");
-  const flower = useRef<FlowerId>("lily"); // which flower is blooming now
-  const [notice, setNotice] = useState(false); // is "Please sign in again" showing?
+  const mode = useRef<Mode>("hidden");
+  const profile = useRef<Profile>(DEFAULT_PROFILE);
+  const feedback = useRef<Feedback>(EMPTY_FEEDBACK);
+  const cardOpen = useRef(false);
+  const bloomActive = useRef(false);
+  const foldAt = useRef<number | null>(null); // ms into a bloom when it was clicked shut
+  const pendingBloom = useRef<FlowerId | null>(null); // a bloom that arrived during another animation
+
+  const [evening, setEvening] = useState(false); // is the evening card showing?
+  const [notice, setNotice] = useState(false); //   is "Please sign in again" showing?
+  const noticeRef = useRef(false);
   const noticeTimer = useRef(0);
 
-  // Paint one frame. `fade` goes from 0 (all squares) to 1 (no squares).
-  function draw(frameIndex: number, fade: number) {
+  // ------------------------------------------------------------ painting
+  function draw(s: Sample) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ratio = window.devicePixelRatio || 1;
@@ -64,15 +110,16 @@ export default function App() {
     const ctx = canvas.getContext("2d")!;
     ctx.imageSmoothingEnabled = false; // no smoothing, ever
     ctx.clearRect(0, 0, size, size);
+    ctx.globalAlpha = s.alpha;
 
     const line = Math.max(1, Math.round(ratio)); // thickness of the chart lines
-    const chart = FLOWERS[flower.current].frames[frameIndex];
+    const chart = FLOWERS[s.flower].frames[s.frame];
     const theme = currentTheme();
-    const colours = PALETTES[theme];
+    const colours = glowPalette(PALETTES[theme], s.glow);
     for (let y = 0; y < GRID; y++) {
       for (let x = 0; x < GRID; x++) {
         const letter = chart[y][x];
-        if (letter === "." || squareLuck(x, y) < fade) continue;
+        if (letter === "." || squareLuck(x, y) < s.fade) continue;
         ctx.fillStyle = colours[letter];
         ctx.fillRect(x * cell, y * cell, cell, cell);
         // the faint cross-stitch line along the right and bottom of each square
@@ -83,133 +130,309 @@ export default function App() {
     }
   }
 
-  // Runs on every screen refresh while the bloom is playing.
-  function tick(now: number) {
-    const s = show.current;
-    const t = now - s.startedAt;
-    const last = FRAME_COUNT - 1;
-    let frame = 0;
-    let fade = 0;
+  // Paint only if something actually changed since last time.
+  function paint(s: Sample) {
+    const key = `${s.flower}/${s.frame}/${s.fade}/${s.alpha}/${s.glow.toFixed(2)}/${currentTheme()}`;
+    if (key === lastDrawn.current) return;
+    lastDrawn.current = key;
+    draw(s);
+  }
 
-    if (s.phase === "opening") {
-      frame = Math.min(last, Math.round((t / OPEN_MS) * last));
-      if (t >= OPEN_MS) show.current = { ...s, phase: "open", startedAt: now };
-    } else if (s.phase === "open") {
-      frame = last;
-      if (t >= HOLD_MS) startClosing(now);
-    } else if (s.phase === "closing") {
-      const p = Math.min(1, t / CLOSE_MS);
-      frame = Math.round(s.closeFrom * (1 - p));
-      const d = Math.max(0, (t - (CLOSE_MS - DISSOLVE_MS)) / DISSOLVE_MS);
-      fade = Math.floor(Math.min(1, d) * DISSOLVE_STEPS) / DISSOLVE_STEPS;
-      if (t >= CLOSE_MS) {
-        finish();
-        return;
-      }
-    } else {
+  function clearCanvas() {
+    lastDrawn.current = "";
+    const canvas = canvasRef.current;
+    canvas?.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  // Today's sunset glow for the closing flower (0 if no city was chosen).
+  const glowToday = () => todaysGlow(profile.current.city, profile.current.end, new Date());
+
+  // What the flower looks like when it is just sitting there (no animation running).
+  function staticSample(): Sample | null {
+    const p = profile.current;
+    const now = new Date();
+    if (mode.current === "work") {
+      return {
+        flower: openingFlower(p.start),
+        frame: workFrame(remainingFraction(now, p)),
+        fade: 0,
+        alpha: 1,
+        glow: 0,
+      };
+    }
+    if (mode.current === "after") {
+      // closed, and a little dim once the evening card is gone, so it sits quietly
+      return { flower: closingFlower(p.end), frame: 0, fade: 0, alpha: cardOpen.current ? 1 : DIM_ALPHA, glow: glowToday() };
+    }
+    return null;
+  }
+
+  // Put the window in the state that matches `mode` (show it, or hide it).
+  async function applyBase() {
+    const s = staticSample();
+    if (!s) {
+      clearCanvas();
+      await invoke("hide_flower");
       return;
     }
+    paint(s);
+    // while the flower just sits there, clicks pass through it; the card and blooms catch clicks
+    await invoke("set_clickthrough", { on: !cardOpen.current && !noticeRef.current });
+    await invoke("show_flower");
+  }
 
-    // only repaint when something actually changed
-    const key = `${frame}/${fade}/${currentTheme()}`;
-    if (key !== lastDrawn.current) {
-      lastDrawn.current = key;
-      draw(frame, fade);
+  // ------------------------------------------------------------ the animation loop
+  function tick(now: number) {
+    const a = anim.current;
+    if (!a) return;
+    const s = a.sample(now - a.startedAt);
+    if (!s) {
+      anim.current = null;
+      a.done();
+      return;
     }
+    paint(s);
     raf.current = requestAnimationFrame(tick);
   }
 
-  function currentFrame(now: number): number {
-    const s = show.current;
-    const last = FRAME_COUNT - 1;
-    if (s.phase === "opening") return Math.min(last, Math.round(((now - s.startedAt) / OPEN_MS) * last));
-    return last;
-  }
-
-  function startClosing(now: number) {
-    const from = currentFrame(now);
-    show.current = { phase: "closing", startedAt: now, closeFrom: from };
-  }
-
-  // Everything is done: hide the window so it never blocks clicks underneath.
-  function finish() {
-    show.current = { phase: "idle", startedAt: 0, closeFrom: 0 };
+  function run(a: Anim) {
     cancelAnimationFrame(raf.current);
-    lastDrawn.current = "";
-    canvasRef.current?.getContext("2d")?.clearRect(0, 0, 9999, 9999);
-    invoke("hide_flower");
+    anim.current = a;
+    raf.current = requestAnimationFrame(tick);
   }
 
-  // Start (or restart) the bloom of one flower. The water lily is the default.
+  // Whenever an animation ends: play a waiting bloom, or go back to the day's flower.
+  function afterAnimation() {
+    if (pendingBloom.current && !cardOpen.current) {
+      const which = pendingBloom.current;
+      pendingBloom.current = null;
+      bloom(which);
+      return;
+    }
+    pendingBloom.current = null;
+    applyBase();
+  }
+
+  // ------------------------------------------------------------ a bloom (meeting or "Bloom now")
   async function bloom(which: FlowerId = "lily") {
-    hideNotice();
-    cancelAnimationFrame(raf.current);
-    flower.current = which;
-    lastDrawn.current = "";
-    draw(0, 0); // paint the bud first, so the window never flashes empty
-    await invoke("show_flower");
-    show.current = { phase: "opening", startedAt: performance.now(), closeFrom: 0 };
-    raf.current = requestAnimationFrame(tick);
-  }
+    if (cardOpen.current) return; // never interrupt someone who is typing their evening answers
+    if (anim.current) {
+      pendingBloom.current = which; // wait for the animation that is running
+      return;
+    }
+    hideNotice(false);
+    bloomActive.current = true;
+    foldAt.current = null;
+    const last = FRAME_COUNT - 1;
 
-  // "Please sign in again": a small message in the corner, shown for 20 seconds.
-  async function showNotice() {
-    if (show.current.phase !== "idle") return; // never in the middle of a bloom
-    setNotice(true);
+    paint({ flower: which, frame: 0, fade: 0, alpha: 1, glow: 0 }); // the bud first, so the window never flashes empty
+    await invoke("set_clickthrough", { on: false }); // a bloom can be clicked shut
     await invoke("show_flower");
-    window.clearTimeout(noticeTimer.current);
-    noticeTimer.current = window.setTimeout(hideNotice, 20000);
-  }
 
-  function hideNotice() {
-    window.clearTimeout(noticeTimer.current);
-    setNotice((was) => {
-      if (was && show.current.phase === "idle") invoke("hide_flower");
-      return false;
+    run({
+      startedAt: performance.now(),
+      sample: (t) => {
+        // when does the closing begin? at the normal time, or sooner if it was clicked
+        const closeStart = Math.min(OPEN_MS + HOLD_MS, foldAt.current ?? Infinity);
+        const from = closeStart < OPEN_MS ? Math.round((closeStart / OPEN_MS) * last) : last;
+        if (t < closeStart) {
+          const frame = t < OPEN_MS ? Math.min(last, Math.round((t / OPEN_MS) * last)) : last;
+          return { flower: which, frame, fade: 0, alpha: 1, glow: 0 };
+        }
+        const into = t - closeStart;
+        if (into >= CLOSE_MS) return null;
+        return {
+          flower: which,
+          frame: Math.round(from * (1 - into / CLOSE_MS)),
+          fade: dissolve(into, CLOSE_MS),
+          alpha: 1,
+          glow: 0,
+        };
+      },
+      done: () => {
+        bloomActive.current = false;
+        afterAnimation();
+      },
     });
+  }
+
+  // Clicking a bloom folds it shut early.
+  function onFlowerClick() {
+    const a = anim.current;
+    if (bloomActive.current && a && foldAt.current === null) foldAt.current = performance.now() - a.startedAt;
+  }
+
+  // ------------------------------------------------------------ the day
+  // The start time: the flower of that hour opens.
+  async function wake() {
+    mode.current = "work";
+    const target = staticSample()!;
+    paint({ ...target, frame: 0 });
+    await invoke("set_clickthrough", { on: true });
+    await invoke("show_flower");
+    run({
+      startedAt: performance.now(),
+      sample: (t) =>
+        t >= WAKE_MS ? null : { ...target, frame: Math.round(Math.min(1, t / WAKE_MS) * target.frame) },
+      done: afterAnimation,
+    });
+  }
+
+  // The end time: the flower of that hour closes slowly, then the evening begins.
+  async function closeDay() {
+    const p = profile.current;
+    const from = staticSample()!; // the day's flower as it is now (read before the mode changes)
+    mode.current = "closing";
+    const last = FRAME_COUNT - 1;
+    const glow = glowToday();
+    await invoke("set_clickthrough", { on: true });
+    run({
+      startedAt: performance.now(),
+      sample: (t) => {
+        if (t >= DAY_CLOSE_MS) return null;
+        // first second: the day's flower dissolves away, square by square
+        if (t < DISSOLVE_MS) {
+          return { ...from, fade: Math.floor((t / DISSOLVE_MS) * DISSOLVE_STEPS) / DISSOLVE_STEPS };
+        }
+        // then the closing flower of the evening folds shut, slowly
+        const into = t - DISSOLVE_MS;
+        const span = DAY_CLOSE_MS - DISSOLVE_MS;
+        return { flower: closingFlower(p.end), frame: Math.round(last * (1 - into / span)), fade: 0, alpha: 1, glow };
+      },
+      done: () => {
+        mode.current = "after";
+        openEveningIfNeeded();
+      },
+    });
+  }
+
+  // Show the evening card once a day, unless it was already finished.
+  async function openEveningIfNeeded() {
+    const record = await loadDay(dayKey(new Date())); // read fresh: the app may have run past midnight
+    if (record.done) {
+      afterAnimation();
+      return;
+    }
+    cardOpen.current = true;
+    setEvening(true);
+    await invoke("resize_flower", WITH_CARD);
+    await applyBase();
+  }
+
+  // Save what was typed, as it is typed in.
+  async function saveAnswer(patch: Partial<DayRecord>) {
+    await saveDay(dayKey(new Date()), patch);
+  }
+
+  async function closeEvening() {
+    await saveAnswer({ done: true });
+    cardOpen.current = false;
+    setEvening(false);
+    await invoke("set_typing", { on: false });
+    await invoke("resize_flower", SMALL);
+    await applyBase(); // the flower stays, closed and a little dim
+  }
+
+  // Checked every few seconds: has the clock crossed the start or the end time?
+  function clockTick() {
+    if (anim.current || cardOpen.current) return; // an animation or the card is busy; check again soon
+    const phase = phaseAt(new Date(), profile.current);
+    const m = mode.current;
+    if (phase === "before") {
+      if (m !== "hidden") {
+        mode.current = "hidden";
+        applyBase();
+      }
+    } else if (phase === "work") {
+      if (m === "hidden" || m === "after") wake();
+      else applyBase(); // the petals follow the time left
+    } else if (m === "work") {
+      closeDay();
+    } else if (m === "hidden") {
+      // the app started after the end time: show the closed flower, and the card if it is still due
+      mode.current = "after";
+      applyBase().then(openEveningIfNeeded);
+    }
+  }
+
+  // ------------------------------------------------------------ "Please sign in again"
+  async function showNotice() {
+    if (anim.current || cardOpen.current) return; // never in the middle of something
+    noticeRef.current = true;
+    setNotice(true);
+    await invoke("set_clickthrough", { on: false });
+    await invoke("show_flower");
+    window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => hideNotice(true), 20000);
+  }
+
+  function hideNotice(restore: boolean) {
+    window.clearTimeout(noticeTimer.current);
+    if (!noticeRef.current) return;
+    noticeRef.current = false;
+    setNotice(false);
+    if (restore && !anim.current) applyBase();
   }
 
   function onNoticeClick() {
     invoke("open_settings"); // opens the Setup window so you can sign in
-    hideNotice();
+    hideNotice(true);
   }
 
-  // Clicking the flower folds it shut early.
-  function onFlowerClick() {
-    const phase = show.current.phase;
-    if (phase === "opening" || phase === "open") startClosing(performance.now());
-  }
-
+  // ------------------------------------------------------------ start up
   useEffect(() => {
-    // "Bloom now" in the tray menu sends this message from the Rust side.
-    // The message may name a flower, for example { flower: "pimpernel" }.
-    // From a meeting, the message names the hour it starts, and Linnaeus's flower of that hour blooms.
-    const stopListening = listen<{ flower?: FlowerId; hour?: number } | null>("bloom", (event) => {
+    // "Bloom now" in the tray menu, or a meeting 10 minutes away, sends this message.
+    // It may name a flower ({ flower: "pimpernel" }) or the hour the meeting starts ({ hour: 14 }).
+    const stopBloom = listen<{ flower?: FlowerId; hour?: number } | null>("bloom", (event) => {
       const p = event.payload;
       bloom(p?.flower ?? (p?.hour !== undefined ? flowerForHour(p.hour) : "lily"));
     });
-    // The Rust side says an account needs to sign in again.
     const stopNotices = listen("needs-signin", () => showNotice());
-    bloom(); // the lily also blooms once when the app starts
+    // Settings were changed (new start time, end time, city...): look again at the clock.
+    const stopProfile = listen("profile-changed", async () => {
+      profile.current = await loadProfile();
+      clockTick();
+    });
 
-    // If Windows switches between light and dark while the flower is showing,
-    // repaint it in the new colours straight away.
+    (async () => {
+      profile.current = await loadProfile();
+      feedback.current = await loadFeedback();
+      clockTick();
+    })();
+    const timer = window.setInterval(clockTick, 10_000);
+
+    // If Windows switches between light and dark, repaint in the new colours straight away.
     const onThemeChange = () => {
-      lastDrawn.current = ""; // forces a repaint on the next screen refresh
+      lastDrawn.current = "";
+      if (!anim.current) applyBase();
     };
     darkQuery.addEventListener("change", onThemeChange);
 
     return () => {
+      window.clearInterval(timer);
       darkQuery.removeEventListener("change", onThemeChange);
-      stopListening.then((stop) => stop());
+      stopBloom.then((stop) => stop());
       stopNotices.then((stop) => stop());
+      stopProfile.then((stop) => stop());
       cancelAnimationFrame(raf.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
-    <div className="stage">
+    <div className={evening ? "stage with-card" : "stage"}>
+      {evening && (
+        <Evening
+          profile={profile.current}
+          feedback={feedback.current}
+          onSave={saveAnswer}
+          onFeedback={(fb) => {
+            feedback.current = fb;
+            saveFeedback(fb);
+          }}
+          onClose={closeEvening}
+        />
+      )}
       <canvas ref={canvasRef} onClick={onFlowerClick} />
       {notice && (
         <button className="notice" onClick={onNoticeClick}>

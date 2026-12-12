@@ -42,6 +42,35 @@ pub fn load() -> Settings {
         .unwrap_or_default()
 }
 
+// ---------------------------------------------------------------- the day files
+// Step 3 keeps three more small files next to settings.json. The page decides what is
+// inside them (see src/storage.ts); here we only read and write the text.
+//   profile.json   the person's start/end time, name, what relaxes them, city
+//   day.json       the answers of each evening, one entry per date
+//   feedback.json  "More like this" / "Not for me" taps
+// Only these three names are allowed, so the page can never write anywhere else.
+const DAY_FILES: [&str; 3] = ["profile", "day", "feedback"];
+
+pub fn read_named(name: &str) -> Result<String, String> {
+    if !DAY_FILES.contains(&name) {
+        return Err("unknown file".into());
+    }
+    let _guard = FILE_LOCK.lock().unwrap();
+    // A missing file is fine: it just means nothing was saved yet.
+    Ok(std::fs::read_to_string(data_dir().join(format!("{name}.json"))).unwrap_or_default())
+}
+
+pub fn write_named(name: &str, text: &str) -> Result<(), String> {
+    if !DAY_FILES.contains(&name) {
+        return Err("unknown file".into());
+    }
+    // refuse anything that is not valid JSON, so a bug can't corrupt the file
+    serde_json::from_str::<serde_json::Value>(text).map_err(|_| "not valid JSON".to_string())?;
+    let _guard = FILE_LOCK.lock().unwrap();
+    std::fs::create_dir_all(data_dir()).map_err(|e| e.to_string())?;
+    std::fs::write(data_dir().join(format!("{name}.json")), text).map_err(|e| e.to_string())
+}
+
 /// Change the settings and save them.
 pub fn update(change: impl FnOnce(&mut Settings)) {
     let _guard = FILE_LOCK.lock().unwrap();

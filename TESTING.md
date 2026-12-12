@@ -1,0 +1,89 @@
+# Flower Clock: test checklist
+
+The one list of everything to try **once, together**, after all the features are built.
+Tick a box when it works. Write a note beside anything odd.
+
+Legend: `[x]` checked by Claude on this computer (screenshots or automatic tests) · `[ ]` still to do ·
+**YOU** = needs you, a real Google account, or real time passing.
+
+## Before you start
+- [ ] **YOU** Your Google account is added as a test user (Google Auth Platform → Audience → Test users).
+- [ ] **YOU** Make three calendar events starting 12 to 15 minutes from now: "Design review", one you
+      **declined**, and one **all-day** event.
+- [ ] Run the app: `npm.cmd run tauri dev` (the first run takes a few minutes).
+
+## Step 1: First bloom
+- [x] Window is see-through, bottom-right, above the taskbar, never steals the keyboard.
+- [x] The flower is crisp squares with a faint grid line, no blur. Light and dark colours both look right.
+- [x] The flower opens (3s), stays (6s), closes (4s, last second dissolves square by square).
+- [ ] **YOU** Tray icon appears. Right-click: **Bloom now**, **Settings**, **Quit** all work.
+- [ ] **YOU** Clicking the flower while it is blooming folds it early.
+- [ ] **YOU** Switch Windows between light and dark while the flower is showing: it repaints.
+
+## Step 2: Real meetings
+- [ ] **YOU** Settings → "Connect Google Calendar" opens the browser. Pick an account. Click
+      Advanced → Continue on the "unverified" warning. It returns to the app.
+- [ ] **YOU** After restarting the app, you are still signed in (no new sign-in).
+- [ ] **YOU** Add a second Google account. Both show, each with its own calendar list.
+- [ ] **YOU** Untick a calendar: its meetings stop blooming. Tick it again: they come back.
+- [ ] **YOU** "Design review" blooms the flower about 10 minutes before it starts.
+- [ ] **YOU** The declined event and the all-day event do **not** bloom.
+- [ ] **YOU** A meeting that is in two of your calendars blooms only once.
+- [ ] **YOU** Remove an account: it disappears, and its meetings stop blooming.
+- [ ] **YOU** After 7 days in Google "Testing" mode the token expires: you get the small
+      "Please sign in again" card; clicking it opens Settings.
+- [x] Meeting rules (filters, duplicates, timing) pass 10 automatic tests (`cargo test`).
+
+## Step 3: Your whole day
+Settings
+- [ ] Settings has a **Your day** section: start, end, name, "What truly relaxes you?" ticks, own words,
+      people, city (a list), age range (can skip). Changes save by themselves.
+- [ ] Close and reopen Settings: everything you typed is still there.
+- [ ] Start time after end time shows "Your day needs to start before it ends" and is not saved.
+- [ ] The Settings window does not pop up by itself on every start (only the very first time).
+
+The flower through the day
+- [ ] Before the start time: nothing on screen.
+- [ ] At the start time: the flower of that hour opens (6:30 hawksbeard, 7 water lily,
+      9 scarlet pimpernel, 10 ice plant). A later start picks the latest flower before it.
+- [ ] Through the day the flower stays, and its petals close a little as the day runs out.
+- [ ] The flower never blocks clicks on whatever is underneath it.
+- [ ] A meeting bloom plays on top, then the day's flower comes back.
+- [ ] At the end time the flower slowly closes (water lily 5pm, Iceland poppy 7pm, orange day lily 8pm;
+      an end between them takes the nearest, a tie takes the later one).
+- [ ] If the day ends within an hour of sunset in your city, the closing flower's colours turn a
+      little warmer. If it ends far from sunset, they don't.
+- [ ] If you keep working after the end time: the flower stays closed and a bit dim. No sound.
+- [ ] Start the app after your end time: it shows the closed flower (and the evening card if you have
+      not finished tonight's).
+
+The evening card
+- [ ] It appears in the corner after the flower closes: "Anything you promised today?"
+- [ ] You can click into the box and type (the first click may need to be on the box itself).
+      Typing works, and your other windows get their keyboard back afterwards.
+- [ ] "Skip" works on both questions. "Next" saves what you typed.
+- [ ] "What comes first tomorrow?" follows.
+- [ ] One idea appears, written as an invitation. It uses a name from your "people" box in some ideas.
+- [ ] **Another idea** shows a different one each time. **More like this** and **Not for me** also
+      show a new one. After a few "Not for me" taps on a kind, that kind appears less.
+- [ ] "Not for me" on an idea means you never see that exact idea again.
+- [ ] **Good night** closes the card. The flower stays, closed. The card does not come back that day.
+- [ ] Your answers are saved in `%APPDATA%\FlowerClock\day.json` (check the file: only what you typed).
+- [ ] If a meeting bloom is due while the evening card is open, the card is not interrupted
+      (known choice: that bloom is skipped).
+
+Not finished yet (waiting for you)
+- [ ] **YOU** Paste your list of evening ideas for your city (Mumbai, Tokyo...). They go in
+      `src/cityIdeas.ts`. Until then, the city is only used for sunset.
+- The age range is saved but nothing uses it yet.
+
+Automatic tests
+- [x] `npm.cmd test`: times, opening/closing flowers, sunset glow, the day clock, ideas (20 tests).
+
+## Step 4: The evening card image (not built yet)
+- [ ] (to fill in when Step 4 is built)
+
+## Whole-app checks
+- [ ] **YOU** Leave the app running for a whole real day. No crash, no growing memory, no stray window.
+- [ ] **YOU** Restart the computer: the app is not expected to start by itself yet (not built).
+- [ ] No Google keys, tokens or meeting titles appear in any file in `flower-clock/` or in `git status`.

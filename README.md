@@ -30,7 +30,22 @@ where flowers open and close at set hours.
   moon-white petals, an electric cyan water line, a neon pink heart and yellow stamens.
 - Fonts: Kospix (demo version, see `fonts/kospix/Readme.txt`) is in the `fonts` folder, ready for the first piece of text.
 
-Not here yet: your own start and end times, the evening question and the evening card.
+- Your whole day (milestone 3): Settings has a "Your day" section (start and end time, name, what
+  relaxes you, people for the evenings, your city from a list, an optional age range). It is all
+  saved on this computer only, in `%APPDATA%\FlowerClock`.
+  At your start time the flower of that hour opens (pink hawksbeard 6:30, white water lily 7,
+  scarlet pimpernel 9, ice plant 10) and stays on screen all day; its petals show how much of the
+  day is left. At your end time the flower of that hour slowly closes (water lily 5pm, Iceland
+  poppy 7pm, orange day lily 8pm), warmer in colour when your day ends near sunset
+  (worked out offline with SunCalc). Then a small card asks "Anything you promised today?" and
+  "What comes first tomorrow?" (both skippable) and offers one warm off-screen idea, with
+  "Another idea", "More like this" and "Not for me". After your end time the flower stays closed
+  and a little dim. No sound anywhere.
+- City-specific evening ideas go in `src/cityIdeas.ts` (empty until you paste them in).
+
+Not here yet: the evening pressed-flower card image, and starting with Windows.
+
+Everything still to try is in `TESTING.md`. Run the automatic tests with `npm.cmd test`.
 
 ## How to run it
 

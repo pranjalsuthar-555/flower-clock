@@ -6,6 +6,7 @@
 //   3. adds the tray icon: "Bloom now", "Settings" and "Quit"
 //   4. opens the Setup window, where you connect Google accounts and pick calendars
 //   5. runs the meeting clock in the background (see meetings.rs)
+//   6. saves the day settings and answers as small files on this computer (see store.rs)
 
 mod google;
 mod meetings;
@@ -44,6 +45,49 @@ fn show_flower(window: WebviewWindow) {
 #[tauri::command]
 fn hide_flower(window: WebviewWindow) {
     let _ = window.hide();
+}
+
+// The evening card is bigger than the flower, so the page asks for a different size.
+// The window grows and shrinks from the bottom-right corner, so it never jumps.
+#[tauri::command]
+fn resize_flower(window: WebviewWindow, width: f64, height: f64) {
+    let _ = window.set_size(tauri::LogicalSize::new(width, height));
+    move_to_corner(&window);
+}
+
+// The flower window never takes the keyboard (so it can't interrupt your typing elsewhere).
+// The one exception: when you click into a text box on the evening card, it may take typing
+// until you are done.
+#[tauri::command]
+fn set_typing(window: WebviewWindow, on: bool) {
+    let _ = window.set_focusable(on);
+    if on {
+        let _ = window.set_focus();
+    }
+}
+
+// While the flower just sits on the screen all day, clicks pass straight through it to
+// whatever is underneath, so it never gets in the way. It only catches clicks when it
+// has something to click (a bloom you can fold, or the evening card).
+#[tauri::command]
+fn set_clickthrough(window: WebviewWindow, on: bool) {
+    let _ = window.set_ignore_cursor_events(on);
+}
+
+// Read or write one of the three day files (profile, day, feedback). See store.rs.
+#[tauri::command]
+fn read_store(name: String) -> Result<String, String> {
+    store::read_named(&name)
+}
+
+#[tauri::command]
+fn write_store(app: AppHandle, name: String, text: String) -> Result<(), String> {
+    store::write_named(&name, &text)?;
+    // the flower window listens, so a change in Settings shows up at once
+    if name == "profile" {
+        let _ = app.emit("profile-changed", ());
+    }
+    Ok(())
 }
 
 // ---------------------------------------------------------------- the Setup window
@@ -160,6 +204,11 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             show_flower,
             hide_flower,
+            resize_flower,
+            set_typing,
+            set_clickthrough,
+            read_store,
+            write_store,
             open_settings,
             get_accounts,
             list_calendars,
@@ -196,8 +245,10 @@ pub fn run() {
                 move_to_corner(&window);
             }
 
-            // First time: nobody is connected yet, so open the Setup window.
-            if store::load().accounts.is_empty() {
+            // First time: nothing is saved yet (no Google account and no day settings),
+            // so open the Setup window.
+            let no_profile = store::read_named("profile").unwrap_or_default().is_empty();
+            if store::load().accounts.is_empty() || no_profile {
                 open_setup(app.handle());
             }
 

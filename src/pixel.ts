@@ -11,7 +11,7 @@ export const FRAME_COUNT = 6; // frame 0 = closed bud, last frame = fully open
 export type Chart = string[][];
 
 // ---------------------------------------------------------------- colours
-// The 10 colours of the chart, in two sets: one for light desktops, one for dark.
+// The 11 colours of the chart, in two sets: one for light desktops, one for dark.
 // Each letter keeps its job in both sets (P = petal rim, N = water line, ...),
 // so the drawing never changes, only the colours do.
 export type Theme = "light" | "dark";
@@ -28,6 +28,7 @@ export const PALETTES: Record<Theme, Record<string, string>> = {
     C: "#f8ecc6", // cream
     T: "#7b5538", // branch brown
     G: "#4f8b4c", // leaf green
+    O: "#f08c3a", // warm orange (Iceland poppy, orange day lily)
   },
   // Night garden: petals stay soft, and only the small details glow in neon.
   dark: {
@@ -41,6 +42,7 @@ export const PALETTES: Record<Theme, Record<string, string>> = {
     C: "#fff09a", // glowing yellow
     T: "#c98b5a", // lighter branch brown, so it shows on dark
     G: "#2fbf72", // bright night green
+    O: "#ffa43a", // glowing amber orange
   },
 };
 

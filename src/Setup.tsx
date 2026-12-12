@@ -1,5 +1,5 @@
-// Setup.tsx: the Setup window. Here you connect Google accounts and choose which
-// of their calendars count as meetings. It opens by itself the first time, and any
+// Setup.tsx: the Settings window. Here you set up your day (see YourDay.tsx), connect
+// Google accounts and choose which of their calendars count as meetings. It opens by itself the first time, and any
 // time from the tray menu ("Settings").
 //
 // Fonts: heading = Pixelcastle, subheading and buttons = Kospix, body = Limkin Pixel,
@@ -10,6 +10,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { GRID, PALETTES, type Chart, type Theme } from "./pixel";
 import { FLOWERS } from "./flowers";
+import YourDay from "./YourDay";
 import "./setup.css";
 
 interface Account {
@@ -171,6 +172,8 @@ export default function Setup() {
           <p className="tagline">A flower that follows your meetings.</p>
         </div>
       </header>
+
+      <YourDay />
 
       <h2>Your calendars</h2>
       <p className="promise">
