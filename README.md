@@ -63,13 +63,17 @@ where flowers open and close at set hours.
   stuck, fired up) and the flower's petals take that colour. The note is saved in `%APPDATA%FlowerClock
 otes.db`
   (SQLite, on this computer only) with the meeting's name, time and the other guests' names.
-  The text of the note, and only that, is then sent to the Claude API (a small, low-cost model) and sorted into five
-  drawers: Decided, To do, People, Money, Feelings. The sorted lines show for 5 seconds, then the flower folds away.
-  With no key or no internet the note is saved unsorted and sorted later (every 10 minutes).
+  The note is sorted at once into five drawers (Decided, To do, People, Money, Feelings) by simple rules: no AI,
+  no internet, no key, nothing leaves the computer (`src-tauri/src/sorter.rs`). It spots amounts like €800 or
+  USD 1,200, "agreed" and "decided", "need to" and "by Friday", feeling words, and the meeting's guests. A line it does
+  not recognise is not shown, but is still saved word for word. The sorted lines show for 5 seconds, then the flower folds away.
+  **Optional AI upgrade:** with a Claude API key (below), the text of the note, and only that, is sent to a small,
+  low-cost Claude model for a better sort. Notes sorted by the rules are re-sorted by the AI later (every 10 minutes)
+  when a key and internet work. Without a key, nothing is ever sent anywhere.
   The last meeting of the day carries the end-of-day questions: after its note, the same box goes on to
   "Anything you promised today?" and "What comes first tomorrow?". On a day with no meeting box (or if you hid
   the last one), the old closing card still appears at your end time.
-  **The API key:** put `ANTHROPIC_API_KEY=your-key` in a file called `.env` in the `flower-clock` folder (or in
+  **The API key (optional):** put `ANTHROPIC_API_KEY=your-key` in a file called `.env` in the `flower-clock` folder (or in
   `%APPDATA%FlowerClock.env`). Git ignores it. Never paste the key anywhere else.
 
 Not here yet: starting with Windows.
@@ -104,7 +108,8 @@ To check the meeting rules without Google: `cd src-tauri` then `cargo test`.
 | `src/pixel.ts` | The 10 colours (light and dark sets) and the shared drawing tools |
 | `src/lily.ts`, `pimpernel.ts`, `iceplant.ts` | The three flowers, each drawn frame by frame |
 | `src/NoteBox.tsx`, `notes.ts`, `feelings.ts` | The note box, how the page talks to the notes file, the six feelings and their petal colours |
-| `src-tauri/src/notes.rs` | The notes file (SQLite), sorting with Claude, the tray "notes waiting" line |
+| `src-tauri/src/notes.rs` | The notes file (SQLite), the optional Claude sort, the tray "notes waiting" line |
+| `src-tauri/src/sorter.rs` | The simple rules that sort a note into the five drawers (no AI) |
 | `src/bud.ts` | How the bud grows (which frame, when) and the time zone line |
 | `src/flowers.ts` | The flower list, and which hour gets which flower |
 | `src/Setup.tsx`, `setup.css` | The Setup window: connect Google, pick calendars |

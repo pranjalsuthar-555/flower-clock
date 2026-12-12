@@ -2,14 +2,15 @@
 //
 //   1. When a meeting ends, a "waiting" row is added to the notes file and the page is told to open the box.
 //   2. When you press Enter, the note is saved (status "saved") with how it felt.
-//   3. The text of the note, and only that, is sent to the Claude API to be sorted into five drawers.
-//      With no key or no internet the note stays unsorted, and a quiet timer tries again later.
+//   3. The note is sorted into five drawers right away by simple rules (sorter.rs: no AI, no internet, no key).
+//   4. OPTIONAL upgrade: when an API key is set, the text of the note, and only that, is sent to the Claude API
+//      for a better sort. Notes sorted by the rules are re-sorted by the AI later, when a key and internet work.
 //
 // Notes live in ONE file on this computer: %APPDATA%\FlowerClock\notes.db (SQLite). Nothing is stored
 // in the cloud. The API key is read from the environment or a .env file (git ignores it) and is never
 // written into the code, never logged, and never sent anywhere but to Anthropic.
 
-use crate::{google::data_dir, meetings::Meeting};
+use crate::{google::data_dir, meetings::Meeting, sorter::rule_sort};
 use chrono::Local;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -54,7 +55,10 @@ pub struct Waiting {
 #[serde(rename_all = "camelCase")]
 pub struct SaveResult {
     pub drawers: Option<Drawers>,
-    /// Why the note was not sorted now: "no-key", "bad-key", "offline" or "failed".
+    /// "rules" (simple rules, always works) or "ai" (Claude, when a key is set).
+    pub sorted_by: String,
+    /// Why the AI was not used, if a key is set but it failed: "bad-key", "offline" or "failed".
+    /// (No key at all is normal, so it gives no reason.)
     pub reason: Option<String>,
 }
 
@@ -73,6 +77,7 @@ CREATE TABLE IF NOT EXISTS notes (
     feeling      TEXT NOT NULL DEFAULT '',
     status       TEXT NOT NULL DEFAULT 'waiting',
     drawers      TEXT,
+    sorted_by    TEXT,
     created_at   INTEGER NOT NULL
 );";
 
@@ -86,6 +91,8 @@ fn with_db<T>(f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Result<T, S
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let conn = Connection::open(dir.join("notes.db")).map_err(|e| e.to_string())?;
         conn.execute_batch(SCHEMA).map_err(|e| e.to_string())?;
+        // a notes file made before "sorted_by" existed gets the new column (the error just means it is there)
+        let _ = conn.execute("ALTER TABLE notes ADD COLUMN sorted_by TEXT", []);
         *guard = Some(conn);
     }
     f(guard.as_ref().unwrap()).map_err(|e| e.to_string())
@@ -149,15 +156,24 @@ fn save_body(conn: &Connection, id: i64, body: &str, feeling: &str) -> rusqlite:
     Ok(changed == 1)
 }
 
-fn set_drawers(conn: &Connection, id: i64, d: &Drawers) -> rusqlite::Result<()> {
+/// Store the sorted drawers. `by` is "rules" or "ai".
+fn set_drawers(conn: &Connection, id: i64, d: &Drawers, by: &str) -> rusqlite::Result<()> {
     let json = serde_json::to_string(d).unwrap_or_else(|_| "{}".into());
-    conn.execute("UPDATE notes SET drawers = ?2 WHERE id = ?1", params![id, json])?;
+    conn.execute("UPDATE notes SET drawers = ?2, sorted_by = ?3 WHERE id = ?1", params![id, json, by])?;
     Ok(())
 }
 
-/// Saved notes that have not been sorted yet: (id, text).
-fn unsorted(conn: &Connection) -> rusqlite::Result<Vec<(i64, String)>> {
-    let mut stmt = conn.prepare("SELECT id, body FROM notes WHERE status = 'saved' AND drawers IS NULL ORDER BY ended_at")?;
+/// The other guests of a meeting (for the rule sorter, which looks for their names).
+fn people_of(conn: &Connection, id: i64) -> rusqlite::Result<Vec<String>> {
+    let json: String = conn.query_row("SELECT people FROM notes WHERE id = ?1", params![id], |r| r.get(0))?;
+    Ok(serde_json::from_str(&json).unwrap_or_default())
+}
+
+/// Saved notes the AI has not sorted yet (never sorted, or only sorted by the rules): (id, text).
+fn to_upgrade(conn: &Connection) -> rusqlite::Result<Vec<(i64, String)>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, body FROM notes WHERE status = 'saved' AND (drawers IS NULL OR sorted_by = 'rules') ORDER BY ended_at",
+    )?;
     let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
     rows.collect()
 }
@@ -240,13 +256,20 @@ pub async fn note_save(id: i64, body: String, feeling: String) -> Result<SaveRes
     }
     refresh_tray();
 
-    // Only the text of the note goes to the AI: no meeting name, no people, no times.
+    // With a key, the AI sorts it (only the text of the note goes: no meeting name, no people, no times).
+    // Without a key, or if the AI cannot be reached, the simple rules sort it at once.
     Ok(match sort_text(&body).await {
         Ok(drawers) => {
-            let _ = with_db(|c| set_drawers(c, id, &drawers));
-            SaveResult { drawers: Some(drawers), reason: None }
+            let _ = with_db(|c| set_drawers(c, id, &drawers, "ai"));
+            SaveResult { drawers: Some(drawers), sorted_by: "ai".into(), reason: None }
         }
-        Err(why) => SaveResult { drawers: None, reason: Some(why.code().to_string()) },
+        Err(why) => {
+            let people = with_db(|c| people_of(c, id)).unwrap_or_default();
+            let drawers = rule_sort(&body, &people);
+            let _ = with_db(|c| set_drawers(c, id, &drawers, "rules"));
+            let reason = if why == SortError::NoKey { None } else { Some(why.code().to_string()) };
+            SaveResult { drawers: Some(drawers), sorted_by: "rules".into(), reason }
+        }
     })
 }
 
@@ -259,15 +282,15 @@ pub fn start(app: &AppHandle) {
     tauri::async_runtime::spawn(sort_later());
 }
 
-/// Every ten minutes, try to sort notes that were saved without a key or without internet.
+/// Every ten minutes, if an API key is set, let the AI re-sort notes that only the simple rules have sorted.
 async fn sort_later() {
     tokio::time::sleep(StdDuration::from_secs(30)).await;
     loop {
-        let pending = with_db(unsorted).unwrap_or_default();
+        let pending = if api_key().is_some() { with_db(to_upgrade).unwrap_or_default() } else { Vec::new() };
         for (id, body) in pending {
             match sort_text(&body).await {
                 Ok(drawers) => {
-                    let _ = with_db(|c| set_drawers(c, id, &drawers));
+                    let _ = with_db(|c| set_drawers(c, id, &drawers, "ai"));
                 }
                 // no key or no internet: nothing else will work this round either
                 Err(SortError::NoKey) | Err(SortError::BadKey) | Err(SortError::Offline) => break,
@@ -430,16 +453,27 @@ mod tests {
         assert!(save_body(&c, id, "Lena wants the logo by Friday", "worried").unwrap());
         assert_eq!(count_waiting(&c).unwrap(), 0);
         assert!(!save_body(&c, id, "something else", "calm").unwrap()); // never overwritten
-        assert_eq!(unsorted(&c).unwrap(), vec![(id, "Lena wants the logo by Friday".to_string())]);
+        assert_eq!(to_upgrade(&c).unwrap(), vec![(id, "Lena wants the logo by Friday".to_string())]);
     }
 
     #[test]
-    fn sorted_notes_leave_the_to_sort_later_list() {
+    fn notes_the_ai_sorted_leave_the_upgrade_list_but_rule_sorted_ones_stay() {
         let c = memory();
         let id = insert_waiting(&c, &meeting("a|1", 100, &[], false)).unwrap().unwrap();
         save_body(&c, id, "text", "").unwrap();
-        set_drawers(&c, id, &Drawers { todo: vec!["Send logo".into()], ..Default::default() }).unwrap();
-        assert!(unsorted(&c).unwrap().is_empty());
+        let drawers = Drawers { todo: vec!["Send logo".into()], ..Default::default() };
+        set_drawers(&c, id, &drawers, "rules").unwrap();
+        assert_eq!(to_upgrade(&c).unwrap().len(), 1); // still waits for the AI
+        set_drawers(&c, id, &drawers, "ai").unwrap();
+        assert!(to_upgrade(&c).unwrap().is_empty());
+    }
+
+    #[test]
+    fn the_guests_of_a_meeting_are_remembered_for_the_rule_sorter() {
+        let c = memory();
+        let people = vec!["Lena Fischer".to_string()];
+        let id = insert_waiting(&c, &meeting("a|1", 100, &people, false)).unwrap().unwrap();
+        assert_eq!(people_of(&c, id).unwrap(), people);
     }
 
     #[test]
@@ -451,7 +485,7 @@ mod tests {
         assert_eq!(forget_old_waiting(&c, i64::MAX).unwrap(), 1);
         assert!(next_waiting(&c).unwrap().is_none());
         let _ = waiting;
-        assert_eq!(unsorted(&c).unwrap().len(), 1);
+        assert_eq!(to_upgrade(&c).unwrap().len(), 1);
     }
 
     #[test]

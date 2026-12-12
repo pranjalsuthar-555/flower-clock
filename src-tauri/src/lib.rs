@@ -12,6 +12,7 @@
 mod google;
 mod meetings;
 mod notes;
+mod sorter;
 mod store;
 
 use serde::Serialize;

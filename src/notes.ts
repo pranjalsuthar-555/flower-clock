@@ -22,8 +22,9 @@ export interface Drawers {
 }
 
 export interface SaveResult {
-  drawers: Drawers | null; // null when the note could not be sorted right now
-  reason: string | null; //   "no-key", "bad-key", "offline" or "failed"
+  drawers: Drawers | null; // the sorted lines (the simple rules always sort, so this is normally set)
+  sortedBy: "rules" | "ai"; // "rules" without an API key, "ai" with one
+  reason: string | null; //   why the AI was not used when a key is set: "bad-key", "offline" or "failed"
 }
 
 export const nextWaiting = () => invoke<Waiting | null>("note_next_waiting");
