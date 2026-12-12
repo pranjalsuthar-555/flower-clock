@@ -20,11 +20,17 @@ where flowers open and close at set hours.
   - **Bloom now** plays the animation again.
   - **Quit** closes the app.
 - The lily also blooms once when the app starts.
+- Meetings (milestone 2): connect one or more Google accounts in the Setup window, tick the
+  calendars that count, and 10 minutes before each meeting a flower blooms for the hour it starts:
+  scarlet pimpernel at 9, ice plant at 10, water lily for other hours.
+  All-day events, declined or cancelled meetings, focus time and out-of-office are skipped.
+  Meeting titles are never requested, so they are never stored. Calendar access is read-only.
+- If a Google sign-in runs out, a small "Please sign in again" card appears; click it to open Setup.
 - It follows Windows light or dark mode. In dark mode the same lily glows in night colours:
   moon-white petals, an electric cyan water line, a neon pink heart and yellow stamens.
 - Fonts: Kospix (demo version, see `fonts/kospix/Readme.txt`) is in the `fonts` folder, ready for the first piece of text.
 
-Not here yet: Google Calendar, any text in the window, the evening card.
+Not here yet: your own start and end times, the evening question and the evening card.
 
 ## How to run it
 
@@ -38,11 +44,27 @@ npm run tauri dev
 The first run takes a few minutes while Rust builds the app. After that it starts quickly.
 To stop it, use **Quit** in the tray menu.
 
+## Google setup (one time, for development)
+
+The Google key file is NOT in this project. Save it as
+`%APPDATA%\FlowerClock\google_client.json` (a "Desktop app" OAuth client from Google Cloud Console).
+Each account's sign-in is kept in the Windows Credential Manager. Settings (which accounts and
+calendars) are in `%APPDATA%\FlowerClock\settings.json`. None of this is ever in git.
+
+To check the meeting rules without Google: `cd src-tauri` then `cargo test`.
+
 ## Where things are
 
 | File | What it is |
 |---|---|
-| `src/lily.ts` | The lily: the 10 colours (light and dark sets) and how each frame of the bloom is drawn |
+| `src/pixel.ts` | The 10 colours (light and dark sets) and the shared drawing tools |
+| `src/lily.ts`, `pimpernel.ts`, `iceplant.ts` | The three flowers, each drawn frame by frame |
+| `src/flowers.ts` | The flower list, and which hour gets which flower |
+| `src/Setup.tsx`, `setup.css` | The Setup window: connect Google, pick calendars |
+| `src/fonts.css` | The four fonts and their jobs |
+| `src-tauri/src/google.rs` | Google sign-in and reading the calendar |
+| `src-tauri/src/meetings.rs` | Which events count, and the 10-minute clock |
+| `src-tauri/src/store.rs` | The small settings file |
 | `src/App.tsx` | The animation (opens, waits, folds, fades) and the click |
 | `src/index.css` | Keeps every layer see-through and sharp |
 | `src-tauri/src/lib.rs` | The window position, show/hide and the tray menu |

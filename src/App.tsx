@@ -7,10 +7,11 @@
 //             the squares disappear one by one (a "fade" that stays crisp)
 // When it is finished the window hides itself. Clicking the flower folds it early.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { FRAMES, FRAME_COUNT, GRID, GRID_LINE, PALETTES, type Theme } from "./lily";
+import { FRAME_COUNT, GRID, GRID_LINE, PALETTES, type Theme } from "./pixel";
+import { FLOWERS, flowerForHour, type FlowerId } from "./flowers";
 
 const OPEN_MS = 3000;
 const HOLD_MS = 6000;
@@ -42,6 +43,9 @@ export default function App() {
   const show = useRef<Show>({ phase: "idle", startedAt: 0, closeFrom: 0 });
   const raf = useRef(0);
   const lastDrawn = useRef("");
+  const flower = useRef<FlowerId>("lily"); // which flower is blooming now
+  const [notice, setNotice] = useState(false); // is "Please sign in again" showing?
+  const noticeTimer = useRef(0);
 
   // Paint one frame. `fade` goes from 0 (all squares) to 1 (no squares).
   function draw(frameIndex: number, fade: number) {
@@ -62,7 +66,7 @@ export default function App() {
     ctx.clearRect(0, 0, size, size);
 
     const line = Math.max(1, Math.round(ratio)); // thickness of the chart lines
-    const chart = FRAMES[frameIndex];
+    const chart = FLOWERS[flower.current].frames[frameIndex];
     const theme = currentTheme();
     const colours = PALETTES[theme];
     for (let y = 0; y < GRID; y++) {
@@ -136,14 +140,38 @@ export default function App() {
     invoke("hide_flower");
   }
 
-  // Start (or restart) the bloom.
-  async function bloom() {
+  // Start (or restart) the bloom of one flower. The water lily is the default.
+  async function bloom(which: FlowerId = "lily") {
+    hideNotice();
     cancelAnimationFrame(raf.current);
+    flower.current = which;
     lastDrawn.current = "";
     draw(0, 0); // paint the bud first, so the window never flashes empty
     await invoke("show_flower");
     show.current = { phase: "opening", startedAt: performance.now(), closeFrom: 0 };
     raf.current = requestAnimationFrame(tick);
+  }
+
+  // "Please sign in again": a small message in the corner, shown for 20 seconds.
+  async function showNotice() {
+    if (show.current.phase !== "idle") return; // never in the middle of a bloom
+    setNotice(true);
+    await invoke("show_flower");
+    window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(hideNotice, 20000);
+  }
+
+  function hideNotice() {
+    window.clearTimeout(noticeTimer.current);
+    setNotice((was) => {
+      if (was && show.current.phase === "idle") invoke("hide_flower");
+      return false;
+    });
+  }
+
+  function onNoticeClick() {
+    invoke("open_settings"); // opens the Setup window so you can sign in
+    hideNotice();
   }
 
   // Clicking the flower folds it shut early.
@@ -154,7 +182,14 @@ export default function App() {
 
   useEffect(() => {
     // "Bloom now" in the tray menu sends this message from the Rust side.
-    const stopListening = listen("bloom", () => bloom());
+    // The message may name a flower, for example { flower: "pimpernel" }.
+    // From a meeting, the message names the hour it starts, and Linnaeus's flower of that hour blooms.
+    const stopListening = listen<{ flower?: FlowerId; hour?: number } | null>("bloom", (event) => {
+      const p = event.payload;
+      bloom(p?.flower ?? (p?.hour !== undefined ? flowerForHour(p.hour) : "lily"));
+    });
+    // The Rust side says an account needs to sign in again.
+    const stopNotices = listen("needs-signin", () => showNotice());
     bloom(); // the lily also blooms once when the app starts
 
     // If Windows switches between light and dark while the flower is showing,
@@ -167,6 +202,7 @@ export default function App() {
     return () => {
       darkQuery.removeEventListener("change", onThemeChange);
       stopListening.then((stop) => stop());
+      stopNotices.then((stop) => stop());
       cancelAnimationFrame(raf.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -175,6 +211,11 @@ export default function App() {
   return (
     <div className="stage">
       <canvas ref={canvasRef} onClick={onFlowerClick} />
+      {notice && (
+        <button className="notice" onClick={onNoticeClick}>
+          Please sign in again
+        </button>
+      )}
     </div>
   );
 }

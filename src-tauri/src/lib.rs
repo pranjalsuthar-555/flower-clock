@@ -1,14 +1,21 @@
 // lib.rs: the "outside" part of Flower Clock.
 //
-// It does three jobs:
+// It does these jobs:
 //   1. puts the small see-through window in the bottom-right corner of the main screen
 //   2. shows and hides that window when the flower asks (without stealing focus)
-//   3. adds the tray icon with two items: "Bloom now" and "Quit"
+//   3. adds the tray icon: "Bloom now", "Settings" and "Quit"
+//   4. opens the Setup window, where you connect Google accounts and pick calendars
+//   5. runs the meeting clock in the background (see meetings.rs)
 
+mod google;
+mod meetings;
+mod store;
+
+use serde::Serialize;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
-    Emitter, Manager, WebviewWindow,
+    AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
 };
 
 // The gap between the window and the screen edge, in real screen pixels.
@@ -39,15 +46,133 @@ fn hide_flower(window: WebviewWindow) {
     let _ = window.hide();
 }
 
+// ---------------------------------------------------------------- the Setup window
+// A normal window (not the little flower one) for connecting Google and picking calendars.
+fn open_setup(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("setup") {
+        let _ = window.show();
+        let _ = window.set_focus();
+        return;
+    }
+    let _ = WebviewWindowBuilder::new(app, "setup", WebviewUrl::App("index.html".into()))
+        .title("Flower Clock")
+        .inner_size(480.0, 700.0)
+        .resizable(false)
+        .center()
+        .build();
+}
+
+// The flower window calls this when you click "Please sign in again".
+#[tauri::command]
+async fn open_settings(app: AppHandle) {
+    open_setup(&app);
+}
+
+// ---------------------------------------------------------------- what the Setup window asks for
+#[derive(Serialize)]
+struct CalendarRow {
+    id: String,
+    name: String,
+    primary: bool,
+    selected: bool,
+}
+
+#[tauri::command]
+fn get_accounts() -> Vec<store::Account> {
+    store::load().accounts
+}
+
+// All calendars of one account, with the ones that count ticked.
+#[tauri::command]
+async fn list_calendars(email: String) -> Result<Vec<CalendarRow>, String> {
+    let all = match google::list_calendars(&email).await {
+        Ok(all) => all,
+        Err(google::GoogleError::NeedsSignIn) => {
+            let who = email.clone();
+            store::update(|s| {
+                if let Some(a) = s.accounts.iter_mut().find(|a| a.email == who) {
+                    a.needs_signin = true;
+                }
+            });
+            return Err("Please sign in again.".into());
+        }
+        Err(e) => return Err(e.message()),
+    };
+    let saved = store::load()
+        .accounts
+        .into_iter()
+        .find(|a| a.email == email)
+        .map(|a| a.calendars)
+        .unwrap_or_default();
+    Ok(all
+        .into_iter()
+        .map(|c| CalendarRow {
+            selected: saved.contains(&c.id),
+            name: c.summary_override.filter(|n| !n.is_empty()).unwrap_or(c.summary),
+            primary: c.primary,
+            id: c.id,
+        })
+        .collect())
+}
+
+// Open the browser, let the person pick a Google account, and remember it.
+#[tauri::command]
+async fn connect_google() -> Result<String, String> {
+    let signed_in = google::sign_in().await.map_err(|e| e.message())?;
+    let email = signed_in.email;
+    let all = google::list_calendars(&email).await.map_err(|e| e.message())?;
+    let defaults = meetings::default_calendars(&all);
+    let who = email.clone();
+    store::update(|s| match s.accounts.iter_mut().find(|a| a.email == who) {
+        // an account we already knew: it just signed in again
+        Some(account) => account.needs_signin = false,
+        // a new account: start with the sensible calendars ticked
+        None => s.accounts.push(store::Account {
+            email: who,
+            calendars: defaults,
+            needs_signin: false,
+        }),
+    });
+    meetings::request_refresh();
+    Ok(email)
+}
+
+#[tauri::command]
+fn save_calendars(email: String, ids: Vec<String>) {
+    store::update(|s| {
+        if let Some(account) = s.accounts.iter_mut().find(|a| a.email == email) {
+            account.calendars = ids;
+        }
+    });
+    meetings::request_refresh();
+}
+
+#[tauri::command]
+fn remove_account(email: String) {
+    google::forget_account(&email);
+    store::update(|s| s.accounts.retain(|a| a.email != email));
+    meetings::request_refresh();
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![show_flower, hide_flower])
+        .invoke_handler(tauri::generate_handler![
+            show_flower,
+            hide_flower,
+            open_settings,
+            get_accounts,
+            list_calendars,
+            connect_google,
+            save_calendars,
+            remove_account
+        ])
         .setup(|app| {
             // The tray menu is drawn by Windows itself, so we only give it the words.
             let bloom = MenuItem::with_id(app, "bloom", "Bloom now", true, None::<&str>)?;
+            let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&bloom, &quit])?;
+            let menu = Menu::with_items(app, &[&bloom, &settings, &quit])?;
 
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
@@ -58,6 +183,8 @@ pub fn run() {
                     "bloom" => {
                         let _ = app.emit("bloom", ());
                     }
+                    // "Settings": open the Setup window.
+                    "settings" => open_setup(app),
                     // "Quit": close the app cleanly (this also removes the tray icon).
                     "quit" => app.exit(0),
                     _ => {}
@@ -68,6 +195,14 @@ pub fn run() {
             if let Some(window) = app.get_webview_window("main") {
                 move_to_corner(&window);
             }
+
+            // First time: nobody is connected yet, so open the Setup window.
+            if store::load().accounts.is_empty() {
+                open_setup(app.handle());
+            }
+
+            // The meeting clock runs quietly in the background.
+            tauri::async_runtime::spawn(meetings::run(app.handle().clone()));
             Ok(())
         })
         .run(tauri::generate_context!())
