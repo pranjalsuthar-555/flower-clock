@@ -11,6 +11,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { GRID, PALETTES, type Chart, type Theme } from "./pixel";
 import { FLOWERS } from "./flowers";
 import YourDay from "./YourDay";
+import WorkWith from "./WorkWith";
 import "./setup.css";
 
 interface Account {
@@ -174,6 +175,8 @@ export default function Setup() {
       </header>
 
       <YourDay />
+
+      <WorkWith />
 
       <h2>Your calendars</h2>
       <p className="promise">

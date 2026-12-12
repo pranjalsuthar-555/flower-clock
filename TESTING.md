@@ -113,6 +113,27 @@ Legend: `[x]` checked by Claude on this computer (screenshots or automatic tests
       lines. Clicking it opens the herbarium on that person's notes. With someone new, there is no note. Clicks elsewhere still pass through.
 - [ ] The flower, the box and the vase still work as before (1a, 1b, 1c above).
 
+## Kenzan 1e: the flower clock and money
+- [x] Time zones from a city, open and closed hours, the hover line, the picked time, the paste line, amounts in text, conversion and
+      the once-a-day rates with the offline fallback pass automatic tests (`npm.cmd test`).
+- [x] Checked in the real app on a throwaway data folder: Settings shows the people, the Flower clock draws the ring and flowers,
+      hover and picked-time lines are right, Copy line fills the clipboard, Convert uses live Frankfurter rates, and the herbarium shows
+      home-currency amounts.
+- [ ] **YOU** Settings: add a person with a name and a city (try Berlin, then Mumbai, then something odd like "Atlantis"). The odd one says it
+      does not know the city and lets you pick a time zone. You cannot add a 6th person. Remove works.
+- [ ] **YOU** Tray menu: **Flower clock** opens a window with a ring of 24 hours. Each person is a flower on the ring. A flower is open in
+      their working hours (9 to 6 unless you changed it) and a closed bud at night.
+- [ ] **YOU** Hover a flower (or its row in the list): a line like "Lena, Berlin: 12:00 noon now, closes at 10:30 PM your time" appears.
+- [ ] **YOU** Pick a time: the ring and the list show that time for everyone and mark closed flowers "closed". **Now** goes back to the present.
+      **Copy line**, then paste in a chat: "4:30 PM India = 12:00 noon Berlin, ..." (your own place is named by your city's country if you chose one in "Your day").
+- [ ] **YOU** Settings > Your home currency: choose one. Write a note with "€800", "USD 1,200" and "¥50,000". After saving, the sorted lines show each amount
+      with the same amount in your currency in small text. The same in the herbarium. Change the currency and it follows.
+- [ ] **YOU** Turn the internet off and restart the app: amounts still convert, and show "(rates 11 Dec)" (the date of the last saved rates). On the very first
+      run with no internet and no saved rates, amounts simply show without a conversion.
+- [ ] **YOU** Tray menu: **Convert** opens a small window. Type 100 and pick a currency: it shows the sum in your home currency and the rate date.
+      Typing "¥50,000" picks yen by itself.
+- [ ] The flower, the box, the vase and the herbarium still work as before (1a to 1d above).
+
 ## Step 3: Your whole day
 Settings
 - [ ] Settings has a **Your day** section: start, end, name, "What truly relaxes you?" ticks, own words,

@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { Amounts } from "./Amounts";
 import { clockText } from "./day";
 import { petalShades, type FeelingId } from "./feelings";
 import {
@@ -70,7 +71,7 @@ function Stem({ note, theme }: { note: HerbNote; theme: Theme }) {
       ) : lines.length > 0 ? (
         lines.map((l, i) => (
           <p key={i} className="herb-line">
-            <span className="herb-drawer">{l.drawer}</span> {l.text}
+            <span className="herb-drawer">{l.drawer}</span> <Amounts text={l.text} />
           </p>
         ))
       ) : (
@@ -131,7 +132,7 @@ function WeekPageView({ week, counts, log, theme }: { week: WeekPage; counts: Ho
           <ul className="herb-week-lines">
             {decided.map((l, i) => (
               <li key={i}>
-                <span className="herb-drawer">{l.day.toLocaleDateString("en-GB", { weekday: "short" })}</span> {l.text}
+                <span className="herb-drawer">{l.day.toLocaleDateString("en-GB", { weekday: "short" })}</span> <Amounts text={l.text} />
               </li>
             ))}
           </ul>
@@ -143,7 +144,7 @@ function WeekPageView({ week, counts, log, theme }: { week: WeekPage; counts: Ho
           <ul className="herb-week-lines">
             {todo.map((l, i) => (
               <li key={i}>
-                <span className="herb-drawer">{l.day.toLocaleDateString("en-GB", { weekday: "short" })}</span> {l.text}
+                <span className="herb-drawer">{l.day.toLocaleDateString("en-GB", { weekday: "short" })}</span> <Amounts text={l.text} />
               </li>
             ))}
           </ul>
@@ -165,10 +166,14 @@ function HitView({ hit, theme }: { hit: Hit; theme: Theme }) {
       {n.people.length > 0 && <p className="herb-quiet">with {n.people.join(", ")}</p>}
       {hit.lines.map((l, i) => (
         <p key={i} className="herb-line">
-          <span className="herb-drawer">{l.drawer}</span> {l.text}
+          <span className="herb-drawer">{l.drawer}</span> <Amounts text={l.text} />
         </p>
       ))}
-      {hit.snippet && <p className="herb-line herb-quiet">{hit.snippet}</p>}
+      {hit.snippet && (
+        <p className="herb-line herb-quiet">
+          <Amounts text={hit.snippet} />
+        </p>
+      )}
     </li>
   );
 }

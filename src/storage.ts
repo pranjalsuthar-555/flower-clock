@@ -5,6 +5,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { DEFAULT_PROFILE, type Profile } from "./profile";
 import { EMPTY_FEEDBACK, type Feedback } from "./ideas";
 import type { Placed } from "./vaseShape";
+import type { Rates } from "./money";
+import type { Person } from "./zones";
 
 // What one evening leaves behind. Only what the person typed, and the idea shown.
 export interface DayRecord {
@@ -121,3 +123,23 @@ export async function saveVase(key: string, placed: Record<string, Placed>): Pro
   for (const old of keys.slice(0, Math.max(0, keys.length - KEEP_VASE_DAYS))) delete log[old];
   await writeJson("vase", log);
 }
+
+// ---- the people and places you work with, and your home currency (see zones.ts and money.ts)
+export interface World {
+  people: Person[]; // up to 5
+  currency: string; // your home currency, "" until chosen (then a guess from the computer's region is used)
+}
+export const EMPTY_WORLD: World = { people: [], currency: "" };
+export const loadWorld = () => readJson<World>("world", EMPTY_WORLD);
+export const saveWorld = (w: World) => writeJson("world", w);
+
+// ---- the last exchange rates that were fetched, so they still work with no internet
+export async function loadRates(): Promise<Rates | null> {
+  try {
+    const text = await invoke<string>("read_store", { name: "rates" });
+    return text ? (JSON.parse(text) as Rates) : null;
+  } catch {
+    return null;
+  }
+}
+export const saveRates = (r: Rates) => writeJson("rates", r);

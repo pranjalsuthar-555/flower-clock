@@ -5,12 +5,22 @@ import App from "./App";
 import Setup from "./Setup";
 import Vase from "./Vase";
 import Herbarium from "./Herbarium";
+import FlowerClock from "./FlowerClock";
+import Convert from "./Convert";
 import "./fonts.css";
 import "./index.css";
 
-// The same page runs in four windows: the little flower ("main"), the Setup window, the vase and the herbarium.
+// The same page runs in six windows: the little flower ("main"), the Setup window, the vase, the herbarium,
+// the flower clock ("flowers") and the converter ("convert").
 const label = getCurrentWindow().label;
-const Screen = label === "setup" ? Setup : label === "vase" ? Vase : label === "herbarium" ? Herbarium : App;
+const SCREENS: Record<string, () => React.JSX.Element> = {
+  setup: Setup,
+  vase: Vase,
+  herbarium: Herbarium,
+  flowers: FlowerClock,
+  convert: Convert,
+};
+const Screen = SCREENS[label] ?? App;
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

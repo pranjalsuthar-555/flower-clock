@@ -19,6 +19,7 @@ import { FRAME_COUNT, GRID, PALETTES, STITCH_EDGE, STITCH_LINE, type Theme } fro
 import { FLOWERS, flowerForHour, type FlowerId } from "./flowers";
 import { closingFlower, openingFlower, type Profile, DEFAULT_PROFILE } from "./profile";
 import { DIM_ALPHA, clockText, dayKey, phaseAt, plainTime, remainingFraction, workFrame } from "./day";
+import { Amounts } from "./Amounts";
 import { cardToPng, renderCard, renderShare } from "./card";
 import { HOLD_MS as BUD_HOLD_MS, budFrame, zoneLabel } from "./bud";
 import { glowPalette, todaysGlow } from "./sun";
@@ -798,7 +799,7 @@ export default function App() {
           <span className="last-time-title">Last time with {lastTime.person}</span>
           {lastTime.lines.map((line, i) => (
             <span className="last-time-line" key={i}>
-              {line}
+              <Amounts text={line} />
             </span>
           ))}
         </button>

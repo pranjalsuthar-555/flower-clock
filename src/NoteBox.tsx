@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { FEELINGS, type FeelingId } from "./feelings";
+import { Amounts } from "./Amounts";
 import { boxQuestion, saveNote, sortedLines, type Drawers, type Waiting } from "./notes";
 
 const SHOW_SORTED_MS = 5000; // the sorted lines stay this long
@@ -151,7 +152,7 @@ export default function NoteBox({ meeting, feeling, onFeeling, onHide, onDone, o
           {lines.length > 0 ? (
             lines.map((l, i) => (
               <p key={i}>
-                <span className="note-drawer">{l.drawer}</span> {l.text}
+                <span className="note-drawer">{l.drawer}</span> <Amounts text={l.text} />
               </p>
             ))
           ) : (

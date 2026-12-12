@@ -165,6 +165,40 @@ fn herbarium_take_search() -> Option<String> {
     PENDING_SEARCH.lock().unwrap().take()
 }
 
+// ---------------------------------------------------------------- the flower clock and the converter
+// Two more normal windows, opened from the tray (see src/FlowerClock.tsx and src/Convert.tsx).
+fn open_plain_window(app: &AppHandle, label: &str, title: &str, width: f64, height: f64) {
+    if let Some(window) = app.get_webview_window(label) {
+        let _ = window.show();
+        let _ = window.set_focus();
+        return;
+    }
+    let _ = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
+        .title(title)
+        .inner_size(width, height)
+        .min_inner_size(width.min(360.0), 360.0)
+        .center()
+        .build();
+}
+
+fn open_flower_clock(app: &AppHandle) {
+    open_plain_window(app, "flowers", "Flower clock", 520.0, 780.0);
+}
+
+fn open_convert(app: &AppHandle) {
+    open_plain_window(app, "convert", "Convert", 380.0, 420.0);
+}
+
+// The same two windows by name, for the page and for testing (async on purpose, like open_vase).
+#[tauri::command]
+async fn open_tool_window(app: AppHandle, which: String) {
+    match which.as_str() {
+        "flowers" => open_flower_clock(&app),
+        "convert" => open_convert(&app),
+        _ => {}
+    }
+}
+
 // ---------------------------------------------------------------- the vase window
 // A normal window, like Settings, with the kenzan, the bowl and today's stems (see src/Vase.tsx).
 fn open_vase_window(app: &AppHandle) {
@@ -257,6 +291,10 @@ fn write_store(app: AppHandle, name: String, text: String) -> Result<(), String>
     // the flower window listens, so a change in Settings shows up at once
     if name == "profile" {
         let _ = app.emit("profile-changed", ());
+    }
+    // the flower clock, the converter and the notes hear when people or the home currency change
+    if name == "world" {
+        let _ = app.emit("world-changed", ());
     }
     Ok(())
 }
@@ -383,6 +421,7 @@ pub fn run() {
             read_store,
             write_store,
             open_settings,
+            open_tool_window,
             open_vase,
             open_herbarium,
             herbarium_take_search,
@@ -403,12 +442,14 @@ pub fn run() {
             let bloom = MenuItem::with_id(app, "bloom", "Bloom now", true, None::<&str>)?;
             let arrange = MenuItem::with_id(app, "arrange", "Arrange", true, None::<&str>)?;
             let herbarium = MenuItem::with_id(app, "herbarium", "Herbarium", true, None::<&str>)?;
+            let flowers = MenuItem::with_id(app, "flowers", "Flower clock", true, None::<&str>)?;
+            let convert = MenuItem::with_id(app, "convert", "Convert", true, None::<&str>)?;
             let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             // "N notes waiting": greyed out and worded "No notes waiting" until a box has been hidden or missed.
             let notes_item = MenuItem::with_id(app, "notes", "No notes waiting", false, None::<&str>)?;
             notes::set_tray_item(notes_item.clone());
-            let menu = Menu::with_items(app, &[&bloom, &arrange, &herbarium, &notes_item, &settings, &quit])?;
+            let menu = Menu::with_items(app, &[&bloom, &arrange, &herbarium, &flowers, &convert, &notes_item, &settings, &quit])?;
 
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
@@ -423,6 +464,10 @@ pub fn run() {
                     "arrange" => open_vase_window(app),
                     // "Herbarium": open the pressed pages.
                     "herbarium" => open_herbarium_window(app, None),
+                    // "Flower clock": the ring of hours with the people you work with.
+                    "flowers" => open_flower_clock(app),
+                    // "Convert": a quick sum from one currency into your home currency.
+                    "convert" => open_convert(app),
                     // "N notes waiting": the page opens the oldest waiting box.
                     "notes" => {
                         let _ = app.emit("open-note", ());

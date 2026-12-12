@@ -104,6 +104,19 @@ where flowers open and close at set hours.
   Before a meeting with someone you have met before, the bud carries a tiny **last time** note: the 2 newest Decided and To do lines with
   that person. Click it and the herbarium opens on their notes. The look of the herbarium is a first draft.
 
+- Linnaeus's flower clock and money (Kenzan step 1e). In **Settings > People and places you work with** you can add up to 5 people,
+  each with a name and a city (and working hours, 9 to 6 unless you change them). The city's time zone comes from the computer's own
+  time zone data: no web service. If a city is not recognised you pick its time zone from the computer's list.
+  Tray > **Flower clock** opens a pixel ring of 24 hours (your time, noon at the top). Each person is a flower: open during their
+  working hours, a closed bud at night. Hover a flower to read, for example, "Lena, Berlin: 12:00 noon now, closes at 10:30 PM your time".
+  Pick a time and the ring and the list show it for everyone, with each closed flower marked "closed". **Copy line** puts a line like
+  "4:30 PM India = 12:00 noon Berlin, 6:00 AM New York" on the clipboard.
+  Money: any amount in a note (€800, USD 1,200, ¥50,000, 800 euros) gets the same amount in your home currency next to it, in small text
+  (in the note box, the herbarium and the "last time" note). You choose the home currency in Settings. Rates come from the free
+  Frankfurter service (no key), fetched once a day and saved in `%APPDATA%\FlowerClock\rates.json`. With no internet the last saved rates
+  are used and their date is shown. Tray > **Convert** is a quick sum: type an amount (or "¥50,000") and see it in your home currency.
+  Your people and home currency are saved in `%APPDATA%\FlowerClock\world.json`.
+
 Not here yet: starting with Windows.
 
 Everything still to try is in `TESTING.md`. Run the automatic tests with `npm.cmd test`.
@@ -141,6 +154,8 @@ To check the meeting rules without Google: `cd src-tauri` then `cargo test`.
 | `src/bud.ts` | How the bud grows (which frame, when) and the time zone line |
 | `src/Vase.tsx`, `vaseShape.ts`, `vaseScene.ts`, `stems.ts` | The vase window, its measurements (pins, guides, breathing), the picture of the room, and what each stem looks like |
 | `src/Herbarium.tsx`, `herbariumPages.ts`, `pressed.ts` | The herbarium window, its pages, the Friday week page, search and "last time" logic, and how a pressed arrangement is drawn |
+| `src/FlowerClock.tsx`, `ring.ts`, `zones.ts` | The Flower clock window, the shape of its ring, and the time zone logic (all from the computer's own time zone data) |
+| `src/money.ts`, `Amounts.tsx`, `Convert.tsx`, `WorkWith.tsx` | Finding amounts in notes, the once-a-day Frankfurter rates, the Convert window and the people / currency part of Settings |
 | `src/flowers.ts` | The flower list, and which hour gets which flower |
 | `src/Setup.tsx`, `setup.css` | The Setup window: connect Google, pick calendars |
 | `src/fonts.css` | The four fonts and their jobs |
