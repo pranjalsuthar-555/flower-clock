@@ -57,15 +57,45 @@ Legend: `[x]` checked by Claude on this computer (screenshots or automatic tests
 - [ ] **YOU** Write a note the rules do not understand ("The weather was lovely"): it just says Saved. Nothing breaks.
 - [ ] **YOU** Press Esc instead of Enter on another meeting: the box hides, the tray menu says "1 note waiting".
       Click it: the box comes back.
-- [ ] **YOU** (Optional, only if you ever get an API key) Put `ANTHROPIC_API_KEY=...` in `flower-clock.env` yourself (never paste it
+- [ ] **YOU** (Optional, only if you ever get an API key) Put `ANTHROPIC_API_KEY=...` in `flower-clock\.env` yourself (never paste it
       into the chat). New notes are then sorted by Claude, and older rule-sorted notes are upgraded within about 10 minutes.
 - [ ] **YOU** Two meetings ending together: one box after the other, none lost.
 - [ ] **YOU** A meeting that ends while the next one's bud is growing: the box comes first, then the bud returns.
 - [ ] **YOU** The last meeting of the day: after its note and sorted lines, the card asks "Anything you promised today?" and
       "What comes first tomorrow?". At your end time the flower closes but no second card appears.
 - [ ] **YOU** On a day with no meetings the old closing card still appears at your end time.
-- [ ] The notes file is `%APPDATA%FlowerClock
-otes.db`. Nothing is stored in the cloud.
+- [ ] The notes file is `%APPDATA%\FlowerClock\notes.db`. Nothing is stored in the cloud.
+
+## Kenzan 1c: the vase
+- [x] Stems, the second bloom, the 72 season stems, three in a row, the room by hour and season, planting on pins, the three
+      guides and the 4-in, 6-out breathing pass automatic tests (`npm.cmd test`, `cargo test`).
+- [x] Checked in the real app on a throwaway data folder: the vase opens from the app, shows the room, the fonts, the guides and
+      the tray; dragging three flowers onto the kenzan plants them on pins and saves the arrangement; a click in the middle of the
+      resting flower opens the vase, and a click in the empty corner of its window does not.
+- [ ] **YOU** Tray menu: **Arrange** opens the vase. Opening it twice does not make two windows.
+- [ ] **YOU** After 3 test meetings have ended (write or skip their notes), the vase shows 3 flowers plus one more, this
+      micro-season's own, in the tray.
+- [ ] **YOU** Hold a flower by its head, drag it onto the kenzan and let go. Its stem stands on a pin and the head stays where
+      you let go. Move it again: it follows. Let go over the tray (the bottom strip): it goes back to waiting.
+- [ ] **YOU** Three faint guides show where the tallest, a leaning one and a short one in front belong. Put a head near one: it fills in softly.
+      Put a head somewhere else: nothing complains. No score, no red, no "wrong".
+- [ ] **YOU** Time yourself: arranging 3 stems takes well under a minute.
+- [ ] **YOU** A soft light around the bowl grows in 4 steps (4 seconds) and shrinks in 4 steps (6 seconds), over and over, and the words
+      "breathe in" and "breathe out" change with it. Nothing else moves quickly.
+- [ ] **YOU** The room matches the time of day (cream wall and a low sun in the morning, a night sky and a moon in the evening), and the
+      window shows spring, summer, autumn or winter. Today (December) it should show a bare branch and snow.
+- [ ] **YOU** The top of the window shows today's micro-season in Japanese and English (same as on the pressed card).
+- [ ] **YOU** A flower's petals have the colour of the feeling chip you chose for that meeting. A meeting with no chip keeps the flower's own colours.
+- [ ] **YOU** After 5 meetings at hours that share a flower (most hours give the water lily), the stems of that kind grow a second small bloom.
+- [ ] **YOU** Close the vase and open it again the same day: your arrangement is still there. Next day it starts empty.
+- [ ] **YOU** "Start again" takes every flower back to the tray.
+- [ ] **YOU** Switch Windows between light and dark with the vase open: the room repaints in the other colours.
+- [ ] **YOU** Click the middle of the flower in the corner: the vase opens. Click the very corner of that little window, or the
+      taskbar or a scroll bar behind it: your click reaches whatever is underneath, as before.
+- [ ] **YOU** Three meetings in a row (each starting within 20 minutes of the last one ending): after the third note is saved and its lines have
+      shown, the box asks "Arrange for a minute?". **Arrange** folds the flower and opens the vase. **Not now** just folds it.
+      **Not for me** folds it and the question never comes back. The last meeting of the day goes on to the evening questions instead.
+- [ ] The flower still blooms, buds, and takes notes as before (1a and 1b above still pass).
 
 ## Step 3: Your whole day
 Settings
@@ -115,7 +145,7 @@ Automatic tests
 
 ## Step 4: The pressed flower card
 - [x] A card is drawn when you finish the two evening questions, and saved as
-      `Pictures\Flower Clocklower-clock-YYYY-MM-DD.png` (1080 x 1350). (Checked on a test day.)
+      `Pictures\Flower Clock\flower-clock-YYYY-MM-DD.png` (1080 x 1350). (Checked on a test day.)
 - [x] "Copy card" puts the picture on the clipboard (checked: a 1080 x 1350 image was there).
 - [x] Every one of the 72 Japanese names can be printed by the font (checked by a script).
 - [ ] Open the saved card. It looks like a herbarium page: cream paper with a faint grid, the flower

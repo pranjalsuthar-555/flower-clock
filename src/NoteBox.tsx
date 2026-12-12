@@ -2,6 +2,7 @@
 //   "What's in your head about [meeting]?"  one big text field, Enter saves, Esc hides.
 //   Six chips say how it felt (the flower's petals follow the chip).
 //   After saving, the sorted lines show for 5 seconds, then the box folds into the flower.
+//   After the third meeting in a row it first asks "Arrange for a minute?" (the vase).
 // The box is just a place to put words down: nothing here is scored or required.
 
 import { useEffect, useRef, useState } from "react";
@@ -18,9 +19,12 @@ interface Props {
   onFeeling: (f: FeelingId | null) => void; // the flower's petals follow this
   onHide: () => void; //                        Esc: the note stays waiting
   onDone: () => void; //                        saved and shown: fold into the flower
+  offerArrange: () => Promise<boolean>; //      after saving: is it time to offer the vase?
+  onArrange: () => void; //                     "Arrange": fold the flower and open the vase
+  onNeverArrange: () => void; //                "Not for me": never offer it again
 }
 
-type Phase = "write" | "saving" | "shown";
+type Phase = "write" | "saving" | "shown" | "arrange";
 
 const WHY: Record<string, string> = {
   "no-key": "Saved. I will sort it once there is an API key.",
@@ -29,11 +33,12 @@ const WHY: Record<string, string> = {
   failed: "Saved. I will sort it a little later.",
 };
 
-export default function NoteBox({ meeting, feeling, onFeeling, onHide, onDone }: Props) {
+export default function NoteBox({ meeting, feeling, onFeeling, onHide, onDone, offerArrange, onArrange, onNeverArrange }: Props) {
   const [text, setText] = useState("");
   const [phase, setPhase] = useState<Phase>("write");
   const [drawers, setDrawers] = useState<Drawers | null>(null);
   const [message, setMessage] = useState("");
+  const [offer, setOffer] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const done = useRef(onDone);
   done.current = onDone;
@@ -58,6 +63,7 @@ export default function NoteBox({ meeting, feeling, onFeeling, onHide, onDone }:
     try {
       const result = await saveNote(meeting.id, text, feeling ?? "");
       setDrawers(result.drawers);
+      setOffer(await offerArrange());
       if (!result.drawers) setMessage(WHY[result.reason ?? "failed"] ?? WHY.failed);
       setPhase("shown");
     } catch (e) {
@@ -71,9 +77,9 @@ export default function NoteBox({ meeting, feeling, onFeeling, onHide, onDone }:
     if (phase !== "shown") return;
     invoke("set_typing", { on: false });
     const wait = drawers ? SHOW_SORTED_MS : SHOW_SAVED_MS;
-    const timer = window.setTimeout(() => done.current(), wait);
+    const timer = window.setTimeout(() => (offer ? setPhase("arrange") : done.current()), wait);
     return () => window.clearTimeout(timer);
-  }, [phase, drawers]);
+  }, [phase, drawers, offer]);
 
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -103,7 +109,7 @@ export default function NoteBox({ meeting, feeling, onFeeling, onHide, onDone }:
         aria-label="What is in your head"
       />
 
-      {phase !== "shown" && (
+      {phase !== "shown" && phase !== "arrange" && (
         <>
           <div className="chips" role="group" aria-label="How did it feel?">
             {FEELINGS.map((f) => (
@@ -119,6 +125,24 @@ export default function NoteBox({ meeting, feeling, onFeeling, onHide, onDone }:
             ))}
           </div>
           <p className="evening-saved">{phase === "saving" ? "Saving..." : message || "Enter saves. Esc hides it for later."}</p>
+        </>
+      )}
+
+      {phase === "arrange" && (
+        <>
+          <p className="evening-question">Arrange for a minute?</p>
+          <p className="evening-saved">Three meetings in a row. The vase is a quiet place to put the flowers down.</p>
+          <div className="evening-row">
+            <button className="evening-button" onClick={onArrange}>
+              Arrange
+            </button>
+            <button className="evening-link" onClick={onDone}>
+              Not now
+            </button>
+            <button className="evening-link" onClick={onNeverArrange}>
+              Not for me
+            </button>
+          </div>
         </>
       )}
 

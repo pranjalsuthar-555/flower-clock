@@ -24,6 +24,10 @@ export interface Feedback {
 
 export const EMPTY_FEEDBACK: Feedback = { more: {}, hidden: [], lessTags: {} };
 
+// "Arrange for a minute?" is offered after 3 meetings in a row (see NoteBox.tsx). It is hidden for good,
+// like any idea, when "Not for me" is pressed on it.
+export const ARRANGE_IDEA_ID = "arrange";
+
 export const IDEAS: Idea[] = [
   { id: "food-1", tag: "food", text: "Time for some good food. Maybe something warm you have not made in a while?", withPerson: "Time for some good food. Maybe call {person}?" },
   { id: "food-2", tag: "food", text: "Would a slow dinner feel good tonight? Plate it nicely, just for you.", withPerson: "Would a slow dinner feel good tonight? Maybe share it with {person}." },

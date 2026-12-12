@@ -4,6 +4,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { DEFAULT_PROFILE, type Profile } from "./profile";
 import { EMPTY_FEEDBACK, type Feedback } from "./ideas";
+import type { Placed } from "./vaseShape";
 
 // What one evening leaves behind. Only what the person typed, and the idea shown.
 export interface DayRecord {
@@ -78,4 +79,33 @@ export async function saveDay(key: string, patch: Partial<DayRecord>): Promise<D
   for (const old of keys.slice(0, Math.max(0, keys.length - KEEP_DAYS))) delete log[old];
   await writeJson("day", log);
   return merged;
+}
+
+// ---- the vase: where each day's stems were placed (kept for 30 days, on this computer only)
+// One entry per date. Each placed stem is saved by its id ("12" for a meeting's note, "season" for the season's own stem).
+export type VaseLog = Record<string, Record<string, Placed>>;
+const KEEP_VASE_DAYS = 30;
+
+export async function loadVase(key: string): Promise<Record<string, Placed>> {
+  try {
+    const text = await invoke<string>("read_store", { name: "vase" });
+    const log = text ? (JSON.parse(text) as VaseLog) : {};
+    return log[key] ?? {};
+  } catch {
+    return {};
+  }
+}
+
+export async function saveVase(key: string, placed: Record<string, Placed>): Promise<void> {
+  let log: VaseLog = {};
+  try {
+    const text = await invoke<string>("read_store", { name: "vase" });
+    if (text) log = JSON.parse(text) as VaseLog;
+  } catch {
+    log = {};
+  }
+  log[key] = placed;
+  const keys = Object.keys(log).sort();
+  for (const old of keys.slice(0, Math.max(0, keys.length - KEEP_VASE_DAYS))) delete log[old];
+  await writeJson("vase", log);
 }

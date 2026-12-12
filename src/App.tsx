@@ -22,12 +22,13 @@ import { DIM_ALPHA, clockText, dayKey, phaseAt, plainTime, remainingFraction, wo
 import { cardToPng, renderCard } from "./card";
 import { HOLD_MS as BUD_HOLD_MS, budFrame, zoneLabel } from "./bud";
 import { glowPalette, todaysGlow } from "./sun";
-import { EMPTY_FEEDBACK, type Feedback } from "./ideas";
+import { ARRANGE_IDEA_ID, EMPTY_FEEDBACK, dislikeIdea, type Feedback } from "./ideas";
 import { loadDay, loadFeedback, loadProfile, saveDay, saveFeedback, type DayRecord } from "./storage";
 import Evening from "./Evening";
 import NoteBox from "./NoteBox";
 import { petalShades, type FeelingId } from "./feelings";
 import { nextWaiting, type Waiting } from "./notes";
+import { IN_A_ROW, meetingsInARow, type StemRow } from "./stems";
 
 // ---- timings
 const OPEN_MS = 3000; //     a bloom opens
@@ -434,10 +435,42 @@ export default function App() {
     return closeNote("fold");
   }
 
-  // Clicking a bloom folds it shut early.
+  // Clicking a bloom folds it shut early. Clicking the flower while it just sits there opens the vase.
   function onFlowerClick() {
     const a = anim.current;
-    if (bloomActive.current && a && foldAt.current === null) foldAt.current = performance.now() - a.startedAt;
+    if (bloomActive.current && a && foldAt.current === null) {
+      foldAt.current = performance.now() - a.startedAt;
+    } else if (!bloomActive.current && !cardOpen.current && !noticeRef.current) {
+      invoke("open_vase");
+    }
+  }
+
+  // ------------------------------------------------------------ "Arrange for a minute?"
+  // After the third meeting in a row (and not the last of the day, which goes on to the evening questions),
+  // the box offers a minute at the vase. "Not for me" hides that offer for good.
+  async function arrangeOffer(): Promise<boolean> {
+    const w = noteRef.current;
+    if (!w || w.last || feedback.current.hidden.includes(ARRANGE_IDEA_ID)) return false;
+    try {
+      const from = new Date(w.endedMs);
+      from.setHours(0, 0, 0, 0);
+      const data = await invoke<{ stems: StemRow[] }>("vase_stems", { fromMs: from.getTime(), toMs: from.getTime() + 24 * 3600 * 1000 });
+      return meetingsInARow(data.stems, w.id) >= IN_A_ROW;
+    } catch {
+      return false; // the offer is a bonus: if it cannot be worked out, the box just folds
+    }
+  }
+
+  async function arrangeNow() {
+    await closeNote("fold");
+    invoke("open_vase");
+  }
+
+  function neverArrange() {
+    const next = dislikeIdea(feedback.current, ARRANGE_IDEA_ID, "arrange");
+    feedback.current = next;
+    saveFeedback(next);
+    noteDone();
   }
 
   // ------------------------------------------------------------ the day
@@ -665,6 +698,9 @@ export default function App() {
           onFeeling={chooseFeeling}
           onHide={hideNote}
           onDone={noteDone}
+          offerArrange={arrangeOffer}
+          onArrange={arrangeNow}
+          onNeverArrange={neverArrange}
         />
       )}
       {evening && (

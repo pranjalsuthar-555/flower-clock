@@ -48,8 +48,9 @@ pub fn load() -> Settings {
 //   profile.json   the person's start/end time, name, what relaxes them, city
 //   day.json       the answers of each evening, one entry per date
 //   feedback.json  "More like this" / "Not for me" taps
-// Only these three names are allowed, so the page can never write anywhere else.
-const DAY_FILES: [&str; 3] = ["profile", "day", "feedback"];
+//   vase.json      where each day's stems were placed on the kenzan
+// Only these four names are allowed, so the page can never write anywhere else.
+const DAY_FILES: [&str; 4] = ["profile", "day", "feedback", "vase"];
 
 pub fn read_named(name: &str) -> Result<String, String> {
     if !DAY_FILES.contains(&name) {

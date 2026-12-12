@@ -274,3 +274,132 @@ canvas {
     color: #ff8fc2;
   }
 }
+
+/* ---------------------------------------------------------------- the vase window */
+/* A normal window (not see-through): the picture in the middle, a little writing around it. */
+.vase {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: #1f2f5c;
+  background: #fbe3ea;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.vase.dark {
+  color: #fff8fc;
+  background: #1b1e30;
+}
+
+.vase-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  align-self: flex-start;
+}
+
+.vase-ja {
+  font-family: var(--font-japanese);
+  font-size: 16px;
+}
+
+.vase-en {
+  font-family: var(--font-label);
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.vase-canvas {
+  display: block;
+  flex: none;
+  border: 3px solid #1f2f5c;
+  image-rendering: pixelated;
+}
+
+.vase.dark .vase-canvas {
+  border-color: #2fe3ff;
+}
+
+.vase-cue {
+  margin: 0;
+  height: 16px;
+  font-family: var(--font-label);
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+
+.vase-guides {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-self: flex-start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-label);
+  font-size: 12px;
+}
+
+.vase-guide {
+  opacity: 0.6;
+}
+
+.vase-guide-on {
+  opacity: 1;
+}
+
+.vase-guide b {
+  font-weight: normal;
+  color: #a52a48;
+}
+
+.vase.dark .vase-guide b {
+  color: #ff8fc2;
+}
+
+.vase-hint {
+  align-self: flex-start;
+  margin: 0;
+  font-size: 16px;
+}
+
+.vase-row {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  align-self: stretch;
+  margin-top: auto;
+}
+
+.vase-seasonstem {
+  margin-left: auto;
+  font-family: var(--font-label);
+  font-size: 11px;
+  opacity: 0.7;
+  text-align: right;
+}
+
+.vase.dark .evening-button {
+  color: #1b1e30;
+  background: #2fe3ff;
+  border-color: #2fe3ff;
+}
+
+.vase.dark .evening-link {
+  color: #ffc4e1;
+}
+
+.vase-row .evening-link {
+  white-space: nowrap;
+}
+
+.vase-seasonstem {
+  flex: 1;
+}

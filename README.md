@@ -60,8 +60,7 @@ where flowers open and close at set hours.
 - The box after each meeting (Kenzan step 1b): when a meeting ends, the meeting's flower stands open and a small
   pixel box rises under it: "What's in your head about [meeting]?" Enter saves, Esc hides it for later (the tray then
   says "1 note waiting"; click it to open the box again). Six chips say how it felt (calm, glad, tired, worried,
-  stuck, fired up) and the flower's petals take that colour. The note is saved in `%APPDATA%FlowerClock
-otes.db`
+  stuck, fired up) and the flower's petals take that colour. The note is saved in `%APPDATA%\FlowerClock\notes.db`
   (SQLite, on this computer only) with the meeting's name, time and the other guests' names.
   The note is sorted at once into five drawers (Decided, To do, People, Money, Feelings) by simple rules: no AI,
   no internet, no key, nothing leaves the computer (`src-tauri/src/sorter.rs`). It spots amounts like €800 or
@@ -74,7 +73,24 @@ otes.db`
   "Anything you promised today?" and "What comes first tomorrow?". On a day with no meeting box (or if you hid
   the last one), the old closing card still appears at your end time.
   **The API key (optional):** put `ANTHROPIC_API_KEY=your-key` in a file called `.env` in the `flower-clock` folder (or in
-  `%APPDATA%FlowerClock.env`). Git ignores it. Never paste the key anywhere else.
+  `%APPDATA%\FlowerClock\.env`). Git ignores it. Never paste the key anywhere else.
+
+- The vase (Kenzan step 1c): every meeting that has ended today is a stem. Open the vase from the tray item
+  **Arrange**, or by clicking the flower while it just sits in the corner (only the middle of the flower catches the click;
+  everywhere else clicks still pass through). The vase is a normal window with a shallow bowl, a kenzan (pin holder) in it,
+  and today's stems waiting in a tray. Hold a flower by its head and let go where you want it: its foot settles on a pin.
+  Three faint guides show the lines of ikebana: **shin** (heaven, the tallest), **soe** (human, a middle one leaning out) and
+  **hikae** (earth, a short one in front). A guide fills in softly when a head is near it. There is never a score or a wrong
+  place; letting go over the tray puts a flower back, and "Start again" empties the bowl.
+  While you arrange, the room slows down: a soft light around the bowl breathes 4 seconds in and 6 seconds out, in steps.
+  The room follows the hour (morning, noon, sunset by the real sunset of your city, night), the sunset glow, and the Japanese
+  micro-season of the day (its name at the top, and spring, summer, autumn or winter in the window).
+  The flowers change over time: petals keep the colour of their feeling chip; a kind of flower you have had 5 or more meetings
+  with grows a second bloom; and every one of the 72 micro-seasons brings one stem of its own (always the last flower in the
+  tray, so even a day with no meetings has something to arrange). The tray holds the newest 7 meetings and the season's stem.
+  Each day's arrangement is kept for 30 days in `%APPDATA%\FlowerClock\vase.json` (on this computer only), ready for the herbarium.
+  After the third meeting in a row (gaps under 20 minutes, and not the last of the day) the note box asks
+  "Arrange for a minute?" with **Arrange**, **Not now** and **Not for me** (which hides the question for good).
 
 Not here yet: starting with Windows.
 
@@ -111,6 +127,7 @@ To check the meeting rules without Google: `cd src-tauri` then `cargo test`.
 | `src-tauri/src/notes.rs` | The notes file (SQLite), the optional Claude sort, the tray "notes waiting" line |
 | `src-tauri/src/sorter.rs` | The simple rules that sort a note into the five drawers (no AI) |
 | `src/bud.ts` | How the bud grows (which frame, when) and the time zone line |
+| `src/Vase.tsx`, `vaseShape.ts`, `vaseScene.ts`, `stems.ts` | The vase window, its measurements (pins, guides, breathing), the picture of the room, and what each stem looks like |
 | `src/flowers.ts` | The flower list, and which hour gets which flower |
 | `src/Setup.tsx`, `setup.css` | The Setup window: connect Google, pick calendars |
 | `src/fonts.css` | The four fonts and their jobs |

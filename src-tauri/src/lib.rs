@@ -8,6 +8,7 @@
 //   5. runs the meeting clock in the background (see meetings.rs)
 //   6. opens the note box after each meeting and keeps the notes (see notes.rs)
 //   7. saves the day settings and answers as small files on this computer (see store.rs)
+//   8. opens the vase window (from the tray "Arrange", or by clicking the flower)
 
 mod google;
 mod meetings;
@@ -16,6 +17,7 @@ mod sorter;
 mod store;
 
 use serde::Serialize;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
@@ -74,7 +76,64 @@ fn set_typing(window: WebviewWindow, on: bool) {
 // has something to click (a bloom you can fold, or the evening card).
 #[tauri::command]
 fn set_clickthrough(window: WebviewWindow, on: bool) {
+    PAGE_WANTS_CLICKTHROUGH.store(on, Ordering::Relaxed);
+    HOVER_CATCHING.store(false, Ordering::Relaxed); // the page has just set things its own way
     let _ = window.set_ignore_cursor_events(on);
+}
+
+// ---------------------------------------------------------------- clicking the flower
+// While the flower sits there, clicks pass through it. To let a click on the flower itself open
+// the vase, a small watcher looks at where the mouse is: only while the mouse is over the middle
+// of the resting flower does the window catch clicks, and the moment it leaves, clicks pass through again.
+static PAGE_WANTS_CLICKTHROUGH: AtomicBool = AtomicBool::new(true);
+static HOVER_CATCHING: AtomicBool = AtomicBool::new(false);
+
+/// The part of the resting flower (in screen points, from the window's top-left) that opens the vase.
+const FLOWER_HIT: (f64, f64, f64, f64) = (18.0, 18.0, 158.0, 158.0);
+
+fn watch_the_mouse(app: AppHandle) {
+    std::thread::spawn(move || loop {
+        std::thread::sleep(std::time::Duration::from_millis(80));
+        let Some(window) = app.get_webview_window("main") else { continue };
+        if !PAGE_WANTS_CLICKTHROUGH.load(Ordering::Relaxed) || !window.is_visible().unwrap_or(false) {
+            continue;
+        }
+        let scale = window.scale_factor().unwrap_or(1.0);
+        let (Ok(pos), Ok(size), Ok(mouse)) = (window.outer_position(), window.outer_size(), window.cursor_position()) else {
+            continue;
+        };
+        // only the plain flower size (not while a label, card or box has made the window bigger)
+        let resting = (size.width as f64 / scale - 176.0).abs() < 1.5 && (size.height as f64 / scale - 176.0).abs() < 1.5;
+        let (x, y) = ((mouse.x - pos.x as f64) / scale, (mouse.y - pos.y as f64) / scale);
+        let over = resting && x >= FLOWER_HIT.0 && x <= FLOWER_HIT.2 && y >= FLOWER_HIT.1 && y <= FLOWER_HIT.3;
+        if over != HOVER_CATCHING.load(Ordering::Relaxed) {
+            HOVER_CATCHING.store(over, Ordering::Relaxed);
+            let _ = window.set_ignore_cursor_events(!over);
+        }
+    });
+}
+
+// ---------------------------------------------------------------- the vase window
+// A normal window, like Settings, with the kenzan, the bowl and today's stems (see src/Vase.tsx).
+fn open_vase_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("vase") {
+        let _ = window.show();
+        let _ = window.set_focus();
+        return;
+    }
+    let _ = WebviewWindowBuilder::new(app, "vase", WebviewUrl::App("index.html".into()))
+        .title("Kenzan")
+        .inner_size(464.0, 600.0)
+        .resizable(false)
+        .center()
+        .build();
+}
+
+// The flower window calls this when you click the flower.
+// (async on purpose: on Windows a window made inside a plain command freezes the app, same as open_settings.)
+#[tauri::command]
+async fn open_vase(app: AppHandle) {
+    open_vase_window(&app);
 }
 
 // ---------------------------------------------------------------- the evening card image
@@ -272,23 +331,26 @@ pub fn run() {
             read_store,
             write_store,
             open_settings,
+            open_vase,
             get_accounts,
             list_calendars,
             connect_google,
             save_calendars,
             remove_account,
             notes::note_next_waiting,
-            notes::note_save
+            notes::note_save,
+            notes::vase_stems
         ])
         .setup(|app| {
             // The tray menu is drawn by Windows itself, so we only give it the words.
             let bloom = MenuItem::with_id(app, "bloom", "Bloom now", true, None::<&str>)?;
+            let arrange = MenuItem::with_id(app, "arrange", "Arrange", true, None::<&str>)?;
             let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             // "N notes waiting": greyed out and worded "No notes waiting" until a box has been hidden or missed.
             let notes_item = MenuItem::with_id(app, "notes", "No notes waiting", false, None::<&str>)?;
             notes::set_tray_item(notes_item.clone());
-            let menu = Menu::with_items(app, &[&bloom, &notes_item, &settings, &quit])?;
+            let menu = Menu::with_items(app, &[&bloom, &arrange, &notes_item, &settings, &quit])?;
 
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
@@ -299,6 +361,8 @@ pub fn run() {
                     "bloom" => {
                         let _ = app.emit("bloom", ());
                     }
+                    // "Arrange": open the vase.
+                    "arrange" => open_vase_window(app),
                     // "N notes waiting": the page opens the oldest waiting box.
                     "notes" => {
                         let _ = app.emit("open-note", ());
@@ -325,6 +389,9 @@ pub fn run() {
 
             // The notes file: tidy up, show the tray count, sort old notes later.
             notes::start(app.handle());
+
+            // A click on the resting flower opens the vase.
+            watch_the_mouse(app.handle().clone());
 
             // The meeting clock runs quietly in the background.
             tauri::async_runtime::spawn(meetings::run(app.handle().clone()));

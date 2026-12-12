@@ -182,6 +182,56 @@ fn forget_old_waiting(conn: &Connection, before_ms: i64) -> rusqlite::Result<usi
     conn.execute("DELETE FROM notes WHERE status = 'waiting' AND created_at < ?1", params![before_ms])
 }
 
+// ---------------------------------------------------------------- the stems of the day (for the vase)
+/// A meeting that ended today. Its flower becomes a stem in the vase.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Stem {
+    pub id: i64,
+    pub started_ms: i64,
+    pub ended_ms: i64,
+    pub hour: u32,
+    /// The feeling chosen in the note box ("" if none yet).
+    pub feeling: String,
+}
+
+/// How many meetings started at this hour, ever (a kind of stem used often grows a second bloom).
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct HourCount {
+    pub hour: u32,
+    pub count: i64,
+}
+
+#[derive(Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct VaseStems {
+    pub stems: Vec<Stem>,
+    pub hour_counts: Vec<HourCount>,
+}
+
+fn stems_between(conn: &Connection, from_ms: i64, to_ms: i64) -> rusqlite::Result<Vec<Stem>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, started_at, ended_at, hour, feeling FROM notes WHERE ended_at >= ?1 AND ended_at < ?2 ORDER BY started_at, id",
+    )?;
+    let rows = stmt.query_map(params![from_ms, to_ms], |r| {
+        Ok(Stem { id: r.get(0)?, started_ms: r.get(1)?, ended_ms: r.get(2)?, hour: r.get(3)?, feeling: r.get(4)? })
+    })?;
+    rows.collect()
+}
+
+fn hour_counts(conn: &Connection) -> rusqlite::Result<Vec<HourCount>> {
+    let mut stmt = conn.prepare("SELECT hour, COUNT(*) FROM notes GROUP BY hour ORDER BY hour")?;
+    let rows = stmt.query_map([], |r| Ok(HourCount { hour: r.get(0)?, count: r.get(1)? }))?;
+    rows.collect()
+}
+
+/// The vase asks for the meetings that ended between two moments (the page knows where the local day starts and ends).
+/// Only times and feelings leave the notes file here: never a meeting name or a note.
+#[tauri::command]
+pub fn vase_stems(from_ms: i64, to_ms: i64) -> Result<VaseStems, String> {
+    with_db(|c| Ok(VaseStems { stems: stems_between(c, from_ms, to_ms)?, hour_counts: hour_counts(c)? }))
+}
+
 // ---------------------------------------------------------------- the tray line
 static TRAY_ITEM: OnceLock<MenuItem<Wry>> = OnceLock::new();
 
@@ -509,6 +559,28 @@ mod tests {
         assert_eq!(env_value(text, "ANTHROPIC_API_KEY"), Some("abc123".to_string()));
         assert_eq!(env_value("ANTHROPIC_API_KEY=\n", "ANTHROPIC_API_KEY"), None);
         assert_eq!(env_value("# ANTHROPIC_API_KEY=nope", "ANTHROPIC_API_KEY"), None);
+    }
+
+    #[test]
+    fn the_vase_gets_only_todays_meetings_in_order_with_their_feelings() {
+        let c = memory();
+        let a = insert_waiting(&c, &meeting("a|1", 5_000, &[], false)).unwrap().unwrap();
+        let b = insert_waiting(&c, &meeting("b|2", 3_000, &[], false)).unwrap().unwrap();
+        insert_waiting(&c, &meeting("old|3", 100, &[], false)).unwrap(); // yesterday
+        save_body(&c, a, "words", "glad").unwrap();
+        let stems = stems_between(&c, 1_000, 10_000).unwrap();
+        assert_eq!(stems.iter().map(|s| s.id).collect::<Vec<_>>(), vec![b, a]); // earliest start first
+        assert_eq!(stems[0].feeling, ""); // a box nobody wrote in yet
+        assert_eq!(stems[1].feeling, "glad");
+        assert_eq!(stems[1].hour, 10);
+    }
+
+    #[test]
+    fn meetings_are_counted_by_the_hour_they_started() {
+        let c = memory();
+        insert_waiting(&c, &meeting("a|1", 100, &[], false)).unwrap();
+        insert_waiting(&c, &meeting("b|2", 200, &[], false)).unwrap();
+        assert_eq!(hour_counts(&c).unwrap(), vec![HourCount { hour: 10, count: 2 }]);
     }
 
     #[test]
