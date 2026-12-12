@@ -19,16 +19,19 @@ import { FRAME_COUNT, GRID, PALETTES, STITCH_EDGE, STITCH_LINE, type Theme } fro
 import { FLOWERS, flowerForHour, type FlowerId } from "./flowers";
 import { closingFlower, openingFlower, type Profile, DEFAULT_PROFILE } from "./profile";
 import { DIM_ALPHA, clockText, dayKey, phaseAt, plainTime, remainingFraction, workFrame } from "./day";
-import { cardToPng, renderCard } from "./card";
+import { cardToPng, renderCard, renderShare } from "./card";
 import { HOLD_MS as BUD_HOLD_MS, budFrame, zoneLabel } from "./bud";
 import { glowPalette, todaysGlow } from "./sun";
 import { ARRANGE_IDEA_ID, EMPTY_FEEDBACK, dislikeIdea, type Feedback } from "./ideas";
-import { loadDay, loadFeedback, loadProfile, saveDay, saveFeedback, type DayRecord } from "./storage";
+import { loadDay, loadFeedback, loadProfile, loadVase, saveDay, saveFeedback, saveVase, type DayRecord } from "./storage";
 import Evening from "./Evening";
 import NoteBox from "./NoteBox";
 import { petalShades, type FeelingId } from "./feelings";
 import { nextWaiting, type Waiting } from "./notes";
-import { IN_A_ROW, meetingsInARow, type StemRow } from "./stems";
+import { IN_A_ROW, meetingsInARow, stemsForDay, type HourCount, type StemRow } from "./stems";
+import { autoArrange, herbariumNotes, lastTimeLines, type LastTime } from "./herbariumPages";
+import { buildPressed } from "./vaseScene";
+import { seasonFor } from "./seasons";
 
 // ---- timings
 const OPEN_MS = 3000; //     a bloom opens
@@ -44,7 +47,8 @@ const CELL_CSS_PX = 5; //    each square is 5 screen pixels wide (smaller, so th
 const SMALL = { width: 176, height: 176 };
 const WITH_CARD = { width: 340, height: 500 };
 const NOTE_SIZE = { width: 320, height: 540 }; // the flower on top, the note box under it
-const WITH_LABEL = { width: 176, height: 208 }; // a bud with the small "their time" line under it
+// a bud with the small "their time" line under it, and/or a "last time" note under that
+const budSize = (label: boolean, last: boolean) => ({ width: 176, height: 176 + (label ? 32 : 0) + (last ? 104 : 0) });
 
 // A meeting 10 minutes away, as the calendar reader reports it.
 interface BudInfo {
@@ -52,6 +56,7 @@ interface BudInfo {
   startMs: number; //       when it starts (milliseconds since 1970)
   tz?: string | null; //    the time zone it was made in, like "Europe/Berlin"
   count?: number; //        how many meetings this bud stands for
+  people?: string[]; //     the other guests of the first meeting
 }
 
 // What to paint right now.
@@ -114,6 +119,8 @@ export default function App() {
   const [note, setNote] = useState<Waiting | null>(null);
   const [feeling, setFeelingState] = useState<FeelingId | null>(null);
   const [budLabel, setBudLabel] = useState<string | null>(null); // "6:00 AM Berlin" under the bud
+  const [lastTime, setLastTime] = useState<LastTime | null>(null); // "last time with Lena" under the bud
+  const lastTimeBox = useRef<HTMLButtonElement>(null);
 
   const [evening, setEvening] = useState(false); // is the evening card showing?
   const [notice, setNotice] = useState(false); //   is "Please sign in again" showing?
@@ -322,10 +329,18 @@ export default function App() {
     const flower = flowerForHour(info.hour);
     const label = zoneLabel(info.startMs, info.tz, Intl.DateTimeFormat().resolvedOptions().timeZone);
     const last = FRAME_COUNT - 1;
+    // someone you have met before: the newest Decided and To do lines from your notes with them
+    let before: LastTime | null = null;
+    try {
+      before = lastTimeLines(await herbariumNotes(), info.people ?? []);
+    } catch {
+      before = null; // it is a bonus: the bud grows without it
+    }
 
     activeBud.current = info;
     setBudLabel(label);
-    if (label) await invoke("resize_flower", WITH_LABEL);
+    setLastTime(before);
+    if (label || before) await invoke("resize_flower", budSize(!!label, !!before));
     paint({ flower, frame: budFrame(info.startMs - Date.now()), fade: 0, alpha: 1, glow: 0 });
     await invoke("set_clickthrough", { on: true });
     await invoke("show_flower");
@@ -343,7 +358,8 @@ export default function App() {
       done: async () => {
         activeBud.current = null;
         setBudLabel(null);
-        if (label) await invoke("resize_flower", SMALL);
+        setLastTime(null);
+        if (label || before) await invoke("resize_flower", SMALL);
         afterAnimation();
       },
     });
@@ -381,6 +397,7 @@ export default function App() {
     feelingRef.current = null;
     setFeelingState(null);
     setBudLabel(null);
+    setLastTime(null);
     setNote(w);
     await invoke("resize_flower", NOTE_SIZE);
     paintNote(w, null);
@@ -514,6 +531,7 @@ export default function App() {
       },
       done: () => {
         mode.current = "after";
+        pressToday();
         openEveningIfNeeded();
       },
     });
@@ -571,6 +589,43 @@ export default function App() {
     }
   }
 
+  // At the end time, today's vase is pressed into a herbarium page. The page itself lives in the herbarium window
+  // (it is made from the notes and the arrangement); here the day's arrangement is settled and a picture that is safe
+  // to share is saved in Pictures (no meeting names, no notes). Once a day.
+  const pressing = useRef(false);
+  async function pressToday() {
+    if (pressing.current) return;
+    pressing.current = true;
+    try {
+      const now = new Date();
+      const key = dayKey(now);
+      if ((await loadDay(key)).pressedPath) return;
+      const from = new Date(now);
+      from.setHours(0, 0, 0, 0);
+      const data = await invoke<{ stems: StemRow[]; hourCounts: HourCount[] }>("vase_stems", {
+        fromMs: from.getTime(),
+        toMs: from.getTime() + 24 * 3600 * 1000,
+      });
+      if (data.stems.length === 0) return; // no meetings, no page
+      const stems = stemsForDay(data.stems, data.hourCounts, seasonFor(now));
+      const placed = autoArrange(stems, await loadVase(key)); // a vase you never touched is set down gently
+      await saveVase(key, placed);
+      const canvas = await renderShare({
+        date: now,
+        meetings: data.stems.length,
+        layer: buildPressed(stems, placed, "light"),
+        glow: glowToday(),
+      });
+      const png = await cardToPng(canvas);
+      const path = await invoke<string>("save_card", png, { headers: { filename: `herbarium-${key}.png` } });
+      await saveDay(key, { pressedPath: path });
+    } catch {
+      // the picture is a bonus: if it fails, the day carries on, and tries again at the next check
+    } finally {
+      pressing.current = false;
+    }
+  }
+
   // Save what was typed, as it is typed in.
   async function saveAnswer(patch: Partial<DayRecord>) {
     await saveDay(dayKey(new Date()), patch);
@@ -603,6 +658,7 @@ export default function App() {
     } else if (m === "hidden") {
       // the app started after the end time: show the closed flower, and the card if it is still due
       mode.current = "after";
+      pressToday();
       applyBase().then(openEveningIfNeeded);
     }
   }
@@ -630,6 +686,20 @@ export default function App() {
     invoke("open_settings"); // opens the Setup window so you can sign in
     hideNotice(true);
   }
+
+  // While a "last time" note is showing, only that note catches clicks (the rest still passes through).
+  useEffect(() => {
+    if (!lastTime) {
+      invoke("clear_hit_rect");
+      return;
+    }
+    const place = () => {
+      const r = lastTimeBox.current?.getBoundingClientRect();
+      if (r) invoke("set_hit_rect", { x: r.left, y: r.top, width: r.width, height: r.height });
+    };
+    const timer = window.setTimeout(place, 150); // after the window has grown
+    return () => window.clearTimeout(timer);
+  }, [lastTime]);
 
   // ------------------------------------------------------------ start up
   useEffect(() => {
@@ -687,7 +757,7 @@ export default function App() {
   return (
     <div
       className={
-        evening ? "stage with-card" : note ? "stage with-note" : budLabel ? "stage with-label" : "stage"
+        evening ? "stage with-card" : note ? "stage with-note" : budLabel || lastTime ? "stage with-label" : "stage"
       }
     >
       {note && (
@@ -718,6 +788,21 @@ export default function App() {
       )}
       <canvas ref={canvasRef} onClick={onFlowerClick} />
       {budLabel && !evening && <div className="bud-label">{budLabel}</div>}
+      {lastTime && !evening && !note && (
+        <button
+          ref={lastTimeBox}
+          className="last-time"
+          onClick={() => invoke("open_herbarium", { query: lastTime.person })}
+          title="Open your notes with them"
+        >
+          <span className="last-time-title">Last time with {lastTime.person}</span>
+          {lastTime.lines.map((line, i) => (
+            <span className="last-time-line" key={i}>
+              {line}
+            </span>
+          ))}
+        </button>
+      )}
       {notice && (
         <button className="notice" onClick={onNoticeClick}>
           Please sign in again

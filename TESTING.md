@@ -97,6 +97,22 @@ Legend: `[x]` checked by Claude on this computer (screenshots or automatic tests
       **Not for me** folds it and the question never comes back. The last meeting of the day goes on to the evening questions instead.
 - [ ] The flower still blooms, buds, and takes notes as before (1a and 1b above still pass).
 
+## Kenzan 1d: the herbarium
+- [x] Pages by day, the Friday week page, search (person, word, drawer, mixed), "last time" lines, the gentle default arrangement and
+      the pressed picture pass automatic tests (`npm.cmd test`, `cargo test`).
+- [ ] **YOU** Have 2 or 3 meetings today with notes, then wait for your end time (or end the last meeting). A picture
+      `herbarium-<today>.png` appears in Pictures\Flower Clock. Open it: the arrangement sits off-centre with empty space, the date and
+      micro-season are there, and **no meeting name or note text is anywhere on it**.
+- [ ] **YOU** Tray menu: **Herbarium** opens a window. Opening it twice does not make two windows. Today's page shows the arrangement and each stem
+      labelled with its meeting, time and sorted lines. A meeting with no note says so.
+- [ ] **YOU** If you never opened the vase, the pressed day still has the stems set down (first three on the guides).
+- [ ] **YOU** Search "Lena" (a guest you have had): their meetings appear, newest first. Search "invoice": notes with that word. Search "To do":
+      every To do line. Search "to do lena": only their To do lines. Search nonsense: it says nothing found.
+- [ ] **YOU** On Friday (or any day after), a week page sits above that Friday's page and shows Monday to Friday plus the week's Decided and To do lines.
+- [ ] **YOU** Before a meeting with someone you have met before, a small "last time" note sits under the bud with their 2 newest Decided and To do
+      lines. Clicking it opens the herbarium on that person's notes. With someone new, there is no note. Clicks elsewhere still pass through.
+- [ ] The flower, the box and the vase still work as before (1a, 1b, 1c above).
+
 ## Step 3: Your whole day
 Settings
 - [ ] Settings has a **Your day** section: start, end, name, "What truly relaxes you?" ticks, own words,

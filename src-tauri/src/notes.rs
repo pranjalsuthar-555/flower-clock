@@ -232,6 +232,57 @@ pub fn vase_stems(from_ms: i64, to_ms: i64) -> Result<VaseStems, String> {
     with_db(|c| Ok(VaseStems { stems: stems_between(c, from_ms, to_ms)?, hour_counts: hour_counts(c)? }))
 }
 
+// ---------------------------------------------------------------- the herbarium
+/// A meeting and what was written about it, for the herbarium window and the "last time" note.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct HerbNote {
+    pub id: i64,
+    pub name: String,
+    pub started_ms: i64,
+    pub ended_ms: i64,
+    pub hour: u32,
+    pub people: Vec<String>,
+    pub feeling: String,
+    pub body: String,
+    /// "waiting" (no note written yet) or "saved".
+    pub status: String,
+    pub drawers: Option<Drawers>,
+}
+
+const HERBARIUM_LIMIT: i64 = 5000;
+
+/// Every meeting that has ended, newest first.
+fn all_notes(conn: &Connection) -> rusqlite::Result<Vec<HerbNote>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, meeting_name, started_at, ended_at, hour, people, feeling, body, status, drawers
+         FROM notes ORDER BY ended_at DESC, id DESC LIMIT ?1",
+    )?;
+    let rows = stmt.query_map(params![HERBARIUM_LIMIT], |r| {
+        let people: String = r.get(5)?;
+        let drawers: Option<String> = r.get(9)?;
+        Ok(HerbNote {
+            id: r.get(0)?,
+            name: r.get(1)?,
+            started_ms: r.get(2)?,
+            ended_ms: r.get(3)?,
+            hour: r.get(4)?,
+            people: serde_json::from_str(&people).unwrap_or_default(),
+            feeling: r.get(6)?,
+            body: r.get(7)?,
+            status: r.get(8)?,
+            drawers: drawers.and_then(|d| serde_json::from_str(&d).ok()),
+        })
+    })?;
+    rows.collect()
+}
+
+/// The herbarium window (and the "last time" note) read everything from here. It stays on this computer.
+#[tauri::command]
+pub fn herbarium_notes() -> Result<Vec<HerbNote>, String> {
+    with_db(all_notes)
+}
+
 // ---------------------------------------------------------------- the tray line
 static TRAY_ITEM: OnceLock<MenuItem<Wry>> = OnceLock::new();
 
@@ -581,6 +632,24 @@ mod tests {
         insert_waiting(&c, &meeting("a|1", 100, &[], false)).unwrap();
         insert_waiting(&c, &meeting("b|2", 200, &[], false)).unwrap();
         assert_eq!(hour_counts(&c).unwrap(), vec![HourCount { hour: 10, count: 2 }]);
+    }
+
+    #[test]
+    fn the_herbarium_gets_every_meeting_newest_first_with_its_drawers() {
+        let c = memory();
+        let people = vec!["Lena Fischer".to_string()];
+        let a = insert_waiting(&c, &meeting("a|1", 100, &people, false)).unwrap().unwrap();
+        let b = insert_waiting(&c, &meeting("b|2", 200, &[], false)).unwrap().unwrap();
+        save_body(&c, a, "Lena wants the logo by Friday", "worried").unwrap();
+        let drawers = Drawers { todo: vec!["Send logo".into()], ..Default::default() };
+        set_drawers(&c, a, &drawers, "rules").unwrap();
+        let all = all_notes(&c).unwrap();
+        assert_eq!(all.iter().map(|n| n.id).collect::<Vec<_>>(), vec![b, a]);
+        assert_eq!(all[0].status, "waiting");
+        assert!(all[0].drawers.is_none());
+        assert_eq!(all[1].people, people);
+        assert_eq!(all[1].body, "Lena wants the logo by Friday");
+        assert_eq!(all[1].drawers.as_ref().unwrap().todo, vec!["Send logo".to_string()]);
     }
 
     #[test]

@@ -250,6 +250,16 @@ function drawWaiting(front: string[], s: StemView, slot: number, theme: Theme) {
   if (s.blooms === 2) paintSprite(front, MINI, spot.x + 5, spot.y + 5, colours);
 }
 
+// The arrangement on its own, pressed flat for the herbarium: the stems and heads, no room and no bowl.
+export function buildPressed(stems: StemView[], placed: Record<string, Placed>, theme: Theme): string[] {
+  const front = blank();
+  for (const s of stems) {
+    const p = placed[s.id];
+    if (p) drawStem(front, s, p.pin, { x: p.hx, y: p.hy }, theme);
+  }
+  return front;
+}
+
 // ------------------------------------------------------------ the whole picture
 export function buildScene(i: SceneInput): Scene {
   const back = blank();

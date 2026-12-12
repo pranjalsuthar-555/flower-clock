@@ -11,6 +11,7 @@ import { GRID, GRID_LINE, PALETTES } from "./pixel";
 import { FLOWERS, type FlowerId } from "./flowers";
 import { glowPalette } from "./sun";
 import { seasonFor } from "./seasons";
+import { boxHeight, boxOf, boxWidth, drawLayer } from "./pressed";
 
 export interface CardInfo {
   flower: FlowerId; //  the flower that closed the day
@@ -73,23 +74,14 @@ async function fontsReady() {
   ]);
 }
 
-export async function renderCard(info: CardInfo): Promise<HTMLCanvasElement> {
-  await fontsReady();
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d")!;
-  ctx.imageSmoothingEnabled = false;
-  ctx.textBaseline = "alphabetic";
-
-  // ---- paper with a faint square grid
+// The paper, its faint grid, and the mounting frame (shared by the pressed card and the herbarium picture).
+function paintPaper(ctx: CanvasRenderingContext2D) {
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = PAPER_LINE;
   for (let x = 0; x < W; x += PAPER_CELL) ctx.fillRect(x, 0, 1, H);
   for (let y = 0; y < H; y += PAPER_CELL) ctx.fillRect(0, y, W, 1);
 
-  // ---- a plain frame: one thick line and one thin line, like a mounted sheet
   ctx.fillStyle = INK;
   const frame = (inset: number, thick: number) => {
     ctx.fillRect(inset, inset, W - 2 * inset, thick);
@@ -99,6 +91,64 @@ export async function renderCard(info: CardInfo): Promise<HTMLCanvasElement> {
   };
   frame(40, 6);
   frame(60, 2);
+}
+
+// ---- the herbarium picture to post: today's arrangement, the date and the micro-season.
+// It is built to be safe to share: it is given no meeting names, no notes and no people, so it cannot show any.
+export interface ShareInfo {
+  date: Date;
+  meetings: number; // only how many
+  layer: string[]; //  the pressed arrangement (see buildPressed)
+  glow: number;
+}
+
+export async function renderShare(info: ShareInfo): Promise<HTMLCanvasElement> {
+  await fontsReady();
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d")!;
+  ctx.imageSmoothingEnabled = false;
+  paintPaper(ctx);
+
+  ctx.fillStyle = QUIET;
+  ctx.font = '26px "Mono Biletik"';
+  ctx.textAlign = "left";
+  ctx.fillText(`${info.date.getDate()} ${MONTHS[info.date.getMonth()]} ${info.date.getFullYear()}`, LEFT, 118);
+  ctx.textAlign = "right";
+  ctx.fillText(`No. ${dayOfYear(info.date)}`, W - LEFT, 118);
+
+  // the arrangement sits right of centre and high up, with plenty of empty paper (ma)
+  const box = boxOf(info.layer);
+  if (box) {
+    const cell = Math.max(8, Math.min(18, Math.floor(Math.min(640 / boxWidth(box), 720 / boxHeight(box)))));
+    drawLayer(ctx, info.layer, box, W - 130 - boxWidth(box) * cell, 190, cell, "light", info.glow);
+  }
+
+  ctx.textAlign = "left";
+  const season = seasonFor(info.date);
+  ctx.fillStyle = INK;
+  ctx.font = '24px "Misaki Gothic"';
+  ctx.fillText(season.shownAs ?? season.ja, LEFT, 1246);
+  ctx.fillStyle = QUIET;
+  ctx.font = '20px "Mono Biletik"';
+  ctx.fillText(season.en, LEFT, 1272);
+  ctx.font = '26px "Mono Biletik"';
+  ctx.fillText(info.meetings === 1 ? "1 meeting" : `${info.meetings} meetings`, LEFT, 1190);
+  return canvas;
+}
+
+export async function renderCard(info: CardInfo): Promise<HTMLCanvasElement> {
+  await fontsReady();
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d")!;
+  ctx.imageSmoothingEnabled = false;
+  ctx.textBaseline = "alphabetic";
+
+  // ---- paper with a faint square grid, and a plain frame like a mounted sheet
+  paintPaper(ctx);
 
   // ---- the top line: the date on the left, the specimen number on the right
   ctx.fillStyle = QUIET;

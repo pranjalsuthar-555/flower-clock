@@ -17,6 +17,7 @@ export interface DayRecord {
   closedAt: string; //  "19:04", when it began to close
   meetings: number; //  how many meetings bloomed today (only the count, never a title)
   cardPath: string; //  where tonight's pressed flower card was saved
+  pressedPath: string; // where the day's herbarium picture (safe to share) was saved ("" = not pressed yet)
 }
 
 export type DayLog = Record<string, DayRecord>; // key: "2026-12-12"
@@ -31,6 +32,7 @@ const EMPTY_DAY: DayRecord = {
   closedAt: "",
   meetings: 0,
   cardPath: "",
+  pressedPath: "",
 };
 const KEEP_DAYS = 90; // older evenings are forgotten, so the file never grows without end
 
@@ -85,6 +87,16 @@ export async function saveDay(key: string, patch: Partial<DayRecord>): Promise<D
 // One entry per date. Each placed stem is saved by its id ("12" for a meeting's note, "season" for the season's own stem).
 export type VaseLog = Record<string, Record<string, Placed>>;
 const KEEP_VASE_DAYS = 30;
+
+// Every saved day at once (the herbarium shows many pages).
+export async function loadVaseLog(): Promise<VaseLog> {
+  try {
+    const text = await invoke<string>("read_store", { name: "vase" });
+    return text ? (JSON.parse(text) as VaseLog) : {};
+  } catch {
+    return {};
+  }
+}
 
 export async function loadVase(key: string): Promise<Record<string, Placed>> {
   try {

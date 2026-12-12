@@ -9,6 +9,7 @@
 //   6. opens the note box after each meeting and keeps the notes (see notes.rs)
 //   7. saves the day settings and answers as small files on this computer (see store.rs)
 //   8. opens the vase window (from the tray "Arrange", or by clicking the flower)
+//   9. opens the herbarium window (from the tray, or by clicking the "last time" note on a bud)
 
 mod google;
 mod meetings;
@@ -18,6 +19,7 @@ mod store;
 
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
@@ -91,6 +93,19 @@ static HOVER_CATCHING: AtomicBool = AtomicBool::new(false);
 /// The part of the resting flower (in screen points, from the window's top-left) that opens the vase.
 const FLOWER_HIT: (f64, f64, f64, f64) = (18.0, 18.0, 158.0, 158.0);
 
+/// Something else on the flower window that can be clicked (the "last time" note on a bud): left, top, right, bottom.
+static HIT_RECT: Mutex<Option<(f64, f64, f64, f64)>> = Mutex::new(None);
+
+#[tauri::command]
+fn set_hit_rect(x: f64, y: f64, width: f64, height: f64) {
+    *HIT_RECT.lock().unwrap() = Some((x, y, x + width, y + height));
+}
+
+#[tauri::command]
+fn clear_hit_rect() {
+    *HIT_RECT.lock().unwrap() = None;
+}
+
 fn watch_the_mouse(app: AppHandle) {
     std::thread::spawn(move || loop {
         std::thread::sleep(std::time::Duration::from_millis(80));
@@ -105,12 +120,49 @@ fn watch_the_mouse(app: AppHandle) {
         // only the plain flower size (not while a label, card or box has made the window bigger)
         let resting = (size.width as f64 / scale - 176.0).abs() < 1.5 && (size.height as f64 / scale - 176.0).abs() < 1.5;
         let (x, y) = ((mouse.x - pos.x as f64) / scale, (mouse.y - pos.y as f64) / scale);
-        let over = resting && x >= FLOWER_HIT.0 && x <= FLOWER_HIT.2 && y >= FLOWER_HIT.1 && y <= FLOWER_HIT.3;
+        let custom = *HIT_RECT.lock().unwrap();
+        let (rect, allowed) = match custom {
+            Some(r) => (r, true),
+            None => (FLOWER_HIT, resting),
+        };
+        let over = allowed && x >= rect.0 && x <= rect.2 && y >= rect.1 && y <= rect.3;
         if over != HOVER_CATCHING.load(Ordering::Relaxed) {
             HOVER_CATCHING.store(over, Ordering::Relaxed);
             let _ = window.set_ignore_cursor_events(!over);
         }
     });
+}
+
+// ---------------------------------------------------------------- the herbarium window
+// A normal window, like Settings. A search can be handed to it (the "last time" note does that).
+static PENDING_SEARCH: Mutex<Option<String>> = Mutex::new(None);
+
+fn open_herbarium_window(app: &AppHandle, query: Option<String>) {
+    if let Some(window) = app.get_webview_window("herbarium") {
+        let _ = window.show();
+        let _ = window.set_focus();
+        let _ = app.emit("herbarium-search", query); // an open window hears it at once
+        return;
+    }
+    *PENDING_SEARCH.lock().unwrap() = query; // a new window asks for it when it starts
+    let _ = WebviewWindowBuilder::new(app, "herbarium", WebviewUrl::App("index.html".into()))
+        .title("Herbarium")
+        .inner_size(600.0, 760.0)
+        .min_inner_size(420.0, 400.0)
+        .center()
+        .build();
+}
+
+// (async on purpose, like open_vase: a window made inside a plain command freezes the app on Windows.)
+#[tauri::command]
+async fn open_herbarium(app: AppHandle, query: Option<String>) {
+    open_herbarium_window(&app, query);
+}
+
+/// The new herbarium window asks once for the search it was opened with.
+#[tauri::command]
+fn herbarium_take_search() -> Option<String> {
+    PENDING_SEARCH.lock().unwrap().take()
 }
 
 // ---------------------------------------------------------------- the vase window
@@ -332,6 +384,10 @@ pub fn run() {
             write_store,
             open_settings,
             open_vase,
+            open_herbarium,
+            herbarium_take_search,
+            set_hit_rect,
+            clear_hit_rect,
             get_accounts,
             list_calendars,
             connect_google,
@@ -339,18 +395,20 @@ pub fn run() {
             remove_account,
             notes::note_next_waiting,
             notes::note_save,
-            notes::vase_stems
+            notes::vase_stems,
+            notes::herbarium_notes
         ])
         .setup(|app| {
             // The tray menu is drawn by Windows itself, so we only give it the words.
             let bloom = MenuItem::with_id(app, "bloom", "Bloom now", true, None::<&str>)?;
             let arrange = MenuItem::with_id(app, "arrange", "Arrange", true, None::<&str>)?;
+            let herbarium = MenuItem::with_id(app, "herbarium", "Herbarium", true, None::<&str>)?;
             let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             // "N notes waiting": greyed out and worded "No notes waiting" until a box has been hidden or missed.
             let notes_item = MenuItem::with_id(app, "notes", "No notes waiting", false, None::<&str>)?;
             notes::set_tray_item(notes_item.clone());
-            let menu = Menu::with_items(app, &[&bloom, &arrange, &notes_item, &settings, &quit])?;
+            let menu = Menu::with_items(app, &[&bloom, &arrange, &herbarium, &notes_item, &settings, &quit])?;
 
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
@@ -363,6 +421,8 @@ pub fn run() {
                     }
                     // "Arrange": open the vase.
                     "arrange" => open_vase_window(app),
+                    // "Herbarium": open the pressed pages.
+                    "herbarium" => open_herbarium_window(app, None),
                     // "N notes waiting": the page opens the oldest waiting box.
                     "notes" => {
                         let _ = app.emit("open-note", ());

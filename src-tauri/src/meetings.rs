@@ -158,6 +158,7 @@ pub async fn run(app: AppHandle) {
                     "hour": first.start.hour(),
                     "startMs": first.start.timestamp_millis(),
                     "tz": first.time_zone,
+                    "people": first.people,
                     "count": due.len()
                 }),
             );

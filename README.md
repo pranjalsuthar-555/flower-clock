@@ -92,6 +92,18 @@ where flowers open and close at set hours.
   After the third meeting in a row (gaps under 20 minutes, and not the last of the day) the note box asks
   "Arrange for a minute?" with **Arrange**, **Not now** and **Not for me** (which hides the question for good).
 
+- The herbarium (Kenzan step 1d): at your end time (or when the last meeting of the day ends) today's vase is pressed into a
+  herbarium page. If you never arranged it, the stems are set down gently (the first three on the three guides). Nothing is
+  asked. The pressed picture keeps the arrangement off-centre with plenty of empty space, the date, the micro-season, and the number of
+  meetings. **A share-safe image is saved to Pictures\Flower Clock as `herbarium-YYYY-MM-DD.png`: it holds no meeting names and no notes**
+  (the picture is drawn from only the date, the count and the flowers, so it cannot leak them).
+  Open the herbarium from the tray item **Herbarium**: pages by day, newest first, each with the arrangement and every stem labelled
+  with its meeting, time and sorted notes. The search box finds notes by person, word or drawer ("Lena", "invoice", "To do",
+  or mixed like "to do lena"). From Friday on, a **week page** sits above that Friday and shows the whole week, Monday to Friday, with the
+  week's Decided and To do lines.
+  Before a meeting with someone you have met before, the bud carries a tiny **last time** note: the 2 newest Decided and To do lines with
+  that person. Click it and the herbarium opens on their notes. The look of the herbarium is a first draft.
+
 Not here yet: starting with Windows.
 
 Everything still to try is in `TESTING.md`. Run the automatic tests with `npm.cmd test`.
@@ -128,6 +140,7 @@ To check the meeting rules without Google: `cd src-tauri` then `cargo test`.
 | `src-tauri/src/sorter.rs` | The simple rules that sort a note into the five drawers (no AI) |
 | `src/bud.ts` | How the bud grows (which frame, when) and the time zone line |
 | `src/Vase.tsx`, `vaseShape.ts`, `vaseScene.ts`, `stems.ts` | The vase window, its measurements (pins, guides, breathing), the picture of the room, and what each stem looks like |
+| `src/Herbarium.tsx`, `herbariumPages.ts`, `pressed.ts` | The herbarium window, its pages, the Friday week page, search and "last time" logic, and how a pressed arrangement is drawn |
 | `src/flowers.ts` | The flower list, and which hour gets which flower |
 | `src/Setup.tsx`, `setup.css` | The Setup window: connect Google, pick calendars |
 | `src/fonts.css` | The four fonts and their jobs |
