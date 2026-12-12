@@ -6,10 +6,12 @@
 //   3. adds the tray icon: "Bloom now", "Settings" and "Quit"
 //   4. opens the Setup window, where you connect Google accounts and pick calendars
 //   5. runs the meeting clock in the background (see meetings.rs)
-//   6. saves the day settings and answers as small files on this computer (see store.rs)
+//   6. opens the note box after each meeting and keeps the notes (see notes.rs)
+//   7. saves the day settings and answers as small files on this computer (see store.rs)
 
 mod google;
 mod meetings;
+mod notes;
 mod store;
 
 use serde::Serialize;
@@ -273,14 +275,19 @@ pub fn run() {
             list_calendars,
             connect_google,
             save_calendars,
-            remove_account
+            remove_account,
+            notes::note_next_waiting,
+            notes::note_save
         ])
         .setup(|app| {
             // The tray menu is drawn by Windows itself, so we only give it the words.
             let bloom = MenuItem::with_id(app, "bloom", "Bloom now", true, None::<&str>)?;
             let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&bloom, &settings, &quit])?;
+            // "N notes waiting": greyed out and worded "No notes waiting" until a box has been hidden or missed.
+            let notes_item = MenuItem::with_id(app, "notes", "No notes waiting", false, None::<&str>)?;
+            notes::set_tray_item(notes_item.clone());
+            let menu = Menu::with_items(app, &[&bloom, &notes_item, &settings, &quit])?;
 
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
@@ -290,6 +297,10 @@ pub fn run() {
                     // "Bloom now": tell the page to play the animation.
                     "bloom" => {
                         let _ = app.emit("bloom", ());
+                    }
+                    // "N notes waiting": the page opens the oldest waiting box.
+                    "notes" => {
+                        let _ = app.emit("open-note", ());
                     }
                     // "Settings": open the Setup window.
                     "settings" => open_setup(app),
@@ -310,6 +321,9 @@ pub fn run() {
             if store::load().accounts.is_empty() || no_profile {
                 open_setup(app.handle());
             }
+
+            // The notes file: tidy up, show the tray count, sort old notes later.
+            notes::start(app.handle());
 
             // The meeting clock runs quietly in the background.
             tauri::async_runtime::spawn(meetings::run(app.handle().clone()));

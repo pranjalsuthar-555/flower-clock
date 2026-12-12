@@ -24,7 +24,8 @@ where flowers open and close at set hours.
   calendars that count, and 10 minutes before each meeting a flower blooms for the hour it starts:
   scarlet pimpernel at 9, ice plant at 10, water lily for other hours.
   All-day events, declined or cancelled meetings, focus time and out-of-office are skipped.
-  Meeting titles are never requested, so they are never stored. Calendar access is read-only.
+  Calendar access is read-only. The meeting's title, end time and the other guests' names are read for the
+  note box below (see "The box after each meeting"); they are kept only in the notes file on this computer.
 - The bud (Kenzan step 1a): 10 minutes before a meeting, a closed bud of that hour's flower appears in the corner
   and grows one frame at a time, by the real clock. It is fully open when the meeting starts, stays open 20 seconds,
   then folds away. Clicks pass through it. If the meeting was made in a different time zone from yours, a small line
@@ -55,6 +56,21 @@ where flowers open and close at set hours.
   puts it on the clipboard. Meeting titles never appear. The 72 micro-seasons are in `src/seasons.ts`.
   The Japanese line uses Misaki Gothic (free, see `fonts/misaki`) because none of the other four
   fonts has Japanese characters.
+
+- The box after each meeting (Kenzan step 1b): when a meeting ends, the meeting's flower stands open and a small
+  pixel box rises under it: "What's in your head about [meeting]?" Enter saves, Esc hides it for later (the tray then
+  says "1 note waiting"; click it to open the box again). Six chips say how it felt (calm, glad, tired, worried,
+  stuck, fired up) and the flower's petals take that colour. The note is saved in `%APPDATA%FlowerClock
+otes.db`
+  (SQLite, on this computer only) with the meeting's name, time and the other guests' names.
+  The text of the note, and only that, is then sent to the Claude API (a small, low-cost model) and sorted into five
+  drawers: Decided, To do, People, Money, Feelings. The sorted lines show for 5 seconds, then the flower folds away.
+  With no key or no internet the note is saved unsorted and sorted later (every 10 minutes).
+  The last meeting of the day carries the end-of-day questions: after its note, the same box goes on to
+  "Anything you promised today?" and "What comes first tomorrow?". On a day with no meeting box (or if you hid
+  the last one), the old closing card still appears at your end time.
+  **The API key:** put `ANTHROPIC_API_KEY=your-key` in a file called `.env` in the `flower-clock` folder (or in
+  `%APPDATA%FlowerClock.env`). Git ignores it. Never paste the key anywhere else.
 
 Not here yet: starting with Windows.
 
@@ -87,6 +103,8 @@ To check the meeting rules without Google: `cd src-tauri` then `cargo test`.
 |---|---|
 | `src/pixel.ts` | The 10 colours (light and dark sets) and the shared drawing tools |
 | `src/lily.ts`, `pimpernel.ts`, `iceplant.ts` | The three flowers, each drawn frame by frame |
+| `src/NoteBox.tsx`, `notes.ts`, `feelings.ts` | The note box, how the page talks to the notes file, the six feelings and their petal colours |
+| `src-tauri/src/notes.rs` | The notes file (SQLite), sorting with Claude, the tray "notes waiting" line |
 | `src/bud.ts` | How the bud grows (which frame, when) and the time zone line |
 | `src/flowers.ts` | The flower list, and which hour gets which flower |
 | `src/Setup.tsx`, `setup.css` | The Setup window: connect Google, pick calendars |

@@ -1,11 +1,12 @@
 // meetings.rs: which calendar events count as meetings, and when to bloom.
 //
-// A bud appears 10 minutes before a meeting, grows, and opens when it starts. We keep only the start
-// time of each meeting. The title is never requested, so it cannot be stored or shown.
+// A bud appears 10 minutes before a meeting, grows, and opens when it starts. When a meeting ends,
+// the note box opens (see notes.rs). The title and guest names are kept only in the notes file on
+// this computer.
 
 use crate::{
     google::{self, CalendarInfo, GoogleError, RawEvent},
-    store,
+    notes, store,
 };
 use chrono::{DateTime, Duration, Local, Timelike};
 use std::{
@@ -16,7 +17,8 @@ use std::{
 use tauri::{AppHandle, Emitter};
 
 const LEAD_MINUTES: i64 = 10; //        the bud appears this long before a meeting
-const LOOK_AHEAD_HOURS: i64 = 3; //     how far ahead we read the calendar
+const LOOK_AHEAD_HOURS: i64 = 24; //    how far ahead we read (the rest of today, to know the last meeting)
+const LOOK_BACK_MINUTES: i64 = 60; //   meetings that ended this recently still get their note box
 const REFETCH_SECONDS: u64 = 300; //    how often we read the calendar again
 const CHECK_SECONDS: u64 = 15; //       how often we ask "is a meeting coming up?"
 
@@ -24,6 +26,10 @@ pub struct Meeting {
     /// The same meeting on two calendars gets the same key, so it blooms only once.
     pub key: String,
     pub start: DateTime<Local>,
+    pub end: DateTime<Local>,
+    /// The meeting's title ("" if it has none) and who else is invited. For the note box.
+    pub name: String,
+    pub people: Vec<String>,
     /// The time zone the meeting was made in ("Europe/Berlin"), if Google says.
     /// Shown under the bud when it is not yours.
     pub time_zone: Option<String>,
@@ -53,10 +59,36 @@ pub fn to_meeting(event: &RawEvent) -> Option<Meeting> {
     let text = event_start.date_time.as_ref()?;
     let start = DateTime::parse_from_rfc3339(text).ok()?.with_timezone(&Local);
 
+    // no end time given: assume half an hour
+    let end = event
+        .end
+        .as_ref()
+        .and_then(|e| e.date_time.as_ref())
+        .and_then(|t| DateTime::parse_from_rfc3339(t).ok())
+        .map(|t| t.with_timezone(&Local))
+        .filter(|e| *e > start)
+        .unwrap_or(start + Duration::minutes(30));
+
+    // the other people invited, by name (or the part of their email before the @)
+    let people = event
+        .attendees
+        .iter()
+        .filter(|a| !a.is_me)
+        .filter_map(|a| {
+            a.display_name
+                .clone()
+                .filter(|n| !n.trim().is_empty())
+                .or_else(|| a.email.as_ref().map(|e| e.split('@').next().unwrap_or(e).to_string()))
+        })
+        .collect();
+
     let uid = event.ical_uid.clone().unwrap_or_else(|| event.id.clone());
     Some(Meeting {
         key: format!("{uid}|{}", start.timestamp()),
         start,
+        end,
+        name: event.summary.clone().unwrap_or_default(),
+        people,
         time_zone: event_start.time_zone.clone(),
     })
 }
@@ -88,6 +120,7 @@ pub async fn run(app: AppHandle) {
     let mut last_read: Option<Instant> = None;
     let mut already_bloomed: HashSet<String> = HashSet::new();
     let mut already_told: HashSet<String> = HashSet::new();
+    let mut already_ended: HashSet<String> = HashSet::new();
 
     // give the flower window a moment to start, so it hears our first messages
     tokio::time::sleep(StdDuration::from_secs(6)).await;
@@ -133,8 +166,41 @@ pub async fn run(app: AppHandle) {
             }
         }
 
+        // Has a meeting just ended? Then its note box opens ("What's in your head?").
+        for m in just_ended(&found, now, &already_ended) {
+            let last = is_last_of_day(&found, m);
+            notes::meeting_ended(&app, m, last);
+            already_ended.insert(m.key.clone());
+        }
+
         tokio::time::sleep(StdDuration::from_secs(CHECK_SECONDS)).await;
     }
+}
+
+/// Meetings that ended within the last hour and have not had their note box yet, oldest first.
+/// The same meeting on two calendars is listed once.
+pub fn just_ended<'a>(
+    found: &'a HashMap<String, Vec<Meeting>>,
+    now: DateTime<Local>,
+    already: &HashSet<String>,
+) -> Vec<&'a Meeting> {
+    let mut seen = HashSet::new();
+    let mut ended: Vec<&Meeting> = found
+        .values()
+        .flatten()
+        .filter(|m| m.end <= now && now - m.end <= Duration::minutes(LOOK_BACK_MINUTES))
+        .filter(|m| !already.contains(&m.key))
+        .filter(|m| seen.insert(m.key.clone()))
+        .collect();
+    ended.sort_by_key(|m| m.end);
+    ended
+}
+
+/// Is this the last meeting of its day? (No other meeting that day ends later.)
+pub fn is_last_of_day(found: &HashMap<String, Vec<Meeting>>, m: &Meeting) -> bool {
+    !found.values().flatten().any(|o| {
+        o.key != m.key && o.end > m.end && o.start.date_naive() == m.start.date_naive()
+    })
 }
 
 async fn read_calendars(
@@ -143,8 +209,9 @@ async fn read_calendars(
     already_told: &mut HashSet<String>,
 ) {
     let settings = store::load();
-    let from = Local::now();
-    let to = from + Duration::hours(LOOK_AHEAD_HOURS);
+    let now = Local::now();
+    let from = now - Duration::minutes(LOOK_BACK_MINUTES);
+    let to = now + Duration::hours(LOOK_AHEAD_HOURS);
     let (from, to) = (from.to_rfc3339(), to.to_rfc3339());
 
     // forget calendars the person has since switched off or removed
@@ -284,6 +351,67 @@ mod tests {
         let monday = event(json!({}));
         let tuesday = event(json!({ "start": { "dateTime": "2026-12-15T10:30:00+05:30" } }));
         assert_ne!(to_meeting(&monday).unwrap().key, to_meeting(&tuesday).unwrap().key);
+    }
+
+    fn at(hhmm: &str) -> DateTime<Local> {
+        DateTime::parse_from_rfc3339(&format!("2026-12-14T{hhmm}:00+05:30")).unwrap().with_timezone(&Local)
+    }
+
+    fn plan(key: &str, from: &str, to: &str) -> Meeting {
+        Meeting { key: key.into(), start: at(from), end: at(to), name: key.into(), people: vec![], time_zone: None }
+    }
+
+    #[test]
+    fn the_title_end_time_and_guests_are_kept_but_not_me() {
+        let e = event(json!({
+            "summary": "Design review",
+            "end": { "dateTime": "2026-12-14T11:30:00+05:30" },
+            "attendees": [
+                { "self": true, "responseStatus": "accepted", "email": "me@gmail.com" },
+                { "self": false, "displayName": "Lena Fischer", "email": "lena@studio.de" },
+                { "self": false, "email": "arjun@work.in" } ] }));
+        let m = to_meeting(&e).unwrap();
+        assert_eq!(m.name, "Design review");
+        assert_eq!(m.people, vec!["Lena Fischer".to_string(), "arjun".to_string()]);
+        assert_eq!((m.end - m.start).num_minutes(), 60);
+    }
+
+    #[test]
+    fn a_meeting_with_no_end_time_lasts_half_an_hour() {
+        let m = to_meeting(&event(json!({}))).unwrap();
+        assert_eq!((m.end - m.start).num_minutes(), 30);
+    }
+
+    #[test]
+    fn only_recently_ended_meetings_get_a_box_and_only_once() {
+        let mut found = HashMap::new();
+        found.insert(
+            "cal".to_string(),
+            vec![plan("old", "07:00", "08:00"), plan("just", "09:00", "10:00"), plan("later", "11:00", "12:00")],
+        );
+        let now = at("10:05");
+        let mut done = HashSet::new();
+        let ended: Vec<String> = just_ended(&found, now, &done).iter().map(|m| m.key.clone()).collect();
+        assert_eq!(ended, vec!["just".to_string()]); // "old" ended over an hour ago, "later" has not ended
+        done.insert("just".to_string());
+        assert!(just_ended(&found, now, &done).is_empty());
+    }
+
+    #[test]
+    fn the_same_meeting_on_two_calendars_gets_one_box() {
+        let mut found = HashMap::new();
+        found.insert("work".to_string(), vec![plan("same", "09:00", "10:00")]);
+        found.insert("home".to_string(), vec![plan("same", "09:00", "10:00")]);
+        assert_eq!(just_ended(&found, at("10:05"), &HashSet::new()).len(), 1);
+    }
+
+    #[test]
+    fn the_last_meeting_of_the_day_is_noticed() {
+        let mut found = HashMap::new();
+        found.insert("cal".to_string(), vec![plan("a", "09:00", "10:00"), plan("b", "14:00", "15:00")]);
+        let all = &found["cal"];
+        assert!(!is_last_of_day(&found, &all[0]));
+        assert!(is_last_of_day(&found, &all[1]));
     }
 
     #[test]

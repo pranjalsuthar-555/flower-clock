@@ -44,6 +44,28 @@ Legend: `[x]` checked by Claude on this computer (screenshots or automatic tests
 - [ ] **YOU** The squares look smaller and more stitch-like than before (pale top-left edge, dark gap on the right and bottom).
 - [ ] **YOU** "Bloom now" in the tray still plays the short bloom.
 
+## Kenzan 1b: the box after each meeting
+- [x] Notes file, waiting boxes, the oldest-first order, the sorting answer reader and the key finder pass automatic tests.
+- [ ] **YOU** Get a Claude API key from the Claude Console. Put `ANTHROPIC_API_KEY=...` in `flower-clock.env` yourself.
+      Never paste the key into the chat.
+- [ ] **YOU** Make a 5 minute calendar event that started 8 minutes ago and ends 2 minutes from now (with a guest if you like).
+      About 2 minutes later the flower opens and the box rises under it with the meeting's name.
+- [ ] **YOU** Click in the box and write a messy note, for example: "Lena wants the logo by Friday, 800 euros, felt rushed".
+      Click a chip: the petals change colour at once. Click it again: the colour goes back.
+- [ ] **YOU** Press Enter. The sorted lines appear under the box (Decided, To do, People, Money, Feelings), stay about 5 seconds,
+      then the flower folds away.
+- [ ] **YOU** Press Esc instead of Enter on another meeting: the box hides, the tray menu says "1 note waiting".
+      Click it: the box comes back.
+- [ ] **YOU** Rename `.env` for a moment (or go offline), save a note: it says it saved and will sort later. Put things back,
+      wait about 10 minutes: the note is sorted (check with the unsorted count below).
+- [ ] **YOU** Two meetings ending together: one box after the other, none lost.
+- [ ] **YOU** A meeting that ends while the next one's bud is growing: the box comes first, then the bud returns.
+- [ ] **YOU** The last meeting of the day: after its note and sorted lines, the card asks "Anything you promised today?" and
+      "What comes first tomorrow?". At your end time the flower closes but no second card appears.
+- [ ] **YOU** On a day with no meetings the old closing card still appears at your end time.
+- [ ] The notes file is `%APPDATA%FlowerClock
+otes.db`. Nothing is stored in the cloud.
+
 ## Step 3: Your whole day
 Settings
 - [ ] Settings has a **Your day** section: start, end, name, "What truly relaxes you?" ticks, own words,

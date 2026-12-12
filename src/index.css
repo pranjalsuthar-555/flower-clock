@@ -199,3 +199,78 @@ canvas {
     border-color: #2fe3ff;
   }
 }
+
+/* ---------------------------------------------------------------- the note box after a meeting */
+/* The open flower stays at the top and the box sits under it. */
+.stage.with-note {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.evening.note {
+  position: static;
+  width: 100%;
+  max-height: none;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.chip {
+  padding: 4px 9px;
+  font-family: var(--font-label);
+  font-size: 13px;
+  color: #1f2f5c;
+  background: #ffffff;
+  border: 2px solid #1f2f5c;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.chip-on {
+  color: #fbe3ea;
+  background: #1f2f5c;
+}
+
+.chip:disabled {
+  cursor: default;
+}
+
+.note-lines {
+  margin-top: 10px;
+  max-height: 190px;
+  overflow: hidden;
+}
+
+.note-lines p {
+  margin: 0 0 4px;
+}
+
+.note-drawer {
+  font-family: var(--font-label);
+  font-size: 12px;
+  color: #a52a48;
+  text-transform: uppercase;
+}
+
+@media (prefers-color-scheme: dark) {
+  .chip {
+    color: #fff8fc;
+    background: #0e1020;
+    border-color: #2fe3ff;
+  }
+  .chip-on {
+    color: #1b1e30;
+    background: #2fe3ff;
+  }
+  .note-drawer {
+    color: #ff8fc2;
+  }
+}

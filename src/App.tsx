@@ -25,6 +25,9 @@ import { glowPalette, todaysGlow } from "./sun";
 import { EMPTY_FEEDBACK, type Feedback } from "./ideas";
 import { loadDay, loadFeedback, loadProfile, saveDay, saveFeedback, type DayRecord } from "./storage";
 import Evening from "./Evening";
+import NoteBox from "./NoteBox";
+import { petalShades, type FeelingId } from "./feelings";
+import { nextWaiting, type Waiting } from "./notes";
 
 // ---- timings
 const OPEN_MS = 3000; //     a bloom opens
@@ -39,6 +42,7 @@ const CELL_CSS_PX = 5; //    each square is 5 screen pixels wide (smaller, so th
 // ---- window sizes (in screen points)
 const SMALL = { width: 176, height: 176 };
 const WITH_CARD = { width: 340, height: 500 };
+const NOTE_SIZE = { width: 320, height: 540 }; // the flower on top, the note box under it
 const WITH_LABEL = { width: 176, height: 208 }; // a bud with the small "their time" line under it
 
 // A meeting 10 minutes away, as the calendar reader reports it.
@@ -56,6 +60,7 @@ interface Sample {
   fade: number; //  0 = every square, 1 = none (squares vanish in steps)
   alpha: number; // 1 = normal, lower = dimmed
   glow: number; //  0 = none, 1 = full sunset glow
+  tint?: FeelingId | null; // the petal colours of a feeling chosen in the note box
 }
 
 // A short animation. `sample` says what to paint t milliseconds in; it returns null at the end.
@@ -101,6 +106,12 @@ export default function App() {
   const pendingBloom = useRef<FlowerId | null>(null); // a bloom that arrived during another animation
   const pendingBud = useRef<BudInfo | null>(null); //   a bud that arrived during another animation
   const slowTimer = useRef(0);
+  const activeBud = useRef<BudInfo | null>(null); //     the bud that is growing right now
+  const noteQueue = useRef<Waiting[]>([]); //           boxes waiting for their turn
+  const noteRef = useRef<Waiting | null>(null); //      the box that is open
+  const feelingRef = useRef<FeelingId | null>(null);
+  const [note, setNote] = useState<Waiting | null>(null);
+  const [feeling, setFeelingState] = useState<FeelingId | null>(null);
   const [budLabel, setBudLabel] = useState<string | null>(null); // "6:00 AM Berlin" under the bud
 
   const [evening, setEvening] = useState(false); // is the evening card showing?
@@ -130,7 +141,8 @@ export default function App() {
     const line = Math.max(1, Math.round(ratio)); // thickness of the chart lines
     const chart = FLOWERS[s.flower].frames[s.frame];
     const theme = currentTheme();
-    const colours = glowPalette(PALETTES[theme], s.glow);
+    const shades = petalShades(s.tint, theme);
+    const colours: Record<string, string> = { ...glowPalette(PALETTES[theme], s.glow), ...(shades ?? {}) };
     for (let y = 0; y < GRID; y++) {
       for (let x = 0; x < GRID; x++) {
         const letter = chart[y][x];
@@ -150,7 +162,7 @@ export default function App() {
 
   // Paint only if something actually changed since last time.
   function paint(s: Sample) {
-    const key = `${s.flower}/${s.frame}/${s.fade}/${s.alpha}/${s.glow.toFixed(2)}/${currentTheme()}`;
+    const key = `${s.flower}/${s.frame}/${s.fade}/${s.alpha}/${s.glow.toFixed(2)}/${s.tint ?? ""}/${currentTheme()}`;
     if (key === lastDrawn.current) return;
     lastDrawn.current = key;
     draw(s);
@@ -226,6 +238,10 @@ export default function App() {
 
   // Whenever an animation ends: play a waiting bloom, or go back to the day's flower.
   function afterAnimation() {
+    if (noteQueue.current.length > 0 && !cardOpen.current) {
+      openNote(noteQueue.current.shift()!);
+      return;
+    }
     if (pendingBud.current && !cardOpen.current) {
       const waiting = pendingBud.current;
       pendingBud.current = null;
@@ -290,9 +306,12 @@ export default function App() {
   // real clock, opens fully at the start, stays open a moment, then folds. Clicks pass through it,
   // because it sits on the screen for ten minutes.
   async function bud(info: BudInfo) {
-    if (cardOpen.current) return; // never interrupt someone who is typing their evening answers
     const closeAt = info.startMs + BUD_HOLD_MS;
     if (Date.now() >= closeAt) return; // that meeting is already over
+    if (cardOpen.current) {
+      pendingBud.current = info; // someone is typing: the bud begins when the box or card is done
+      return;
+    }
     if (anim.current) {
       pendingBud.current = info; // wait for the animation that is running
       return;
@@ -303,6 +322,7 @@ export default function App() {
     const label = zoneLabel(info.startMs, info.tz, Intl.DateTimeFormat().resolvedOptions().timeZone);
     const last = FRAME_COUNT - 1;
 
+    activeBud.current = info;
     setBudLabel(label);
     if (label) await invoke("resize_flower", WITH_LABEL);
     paint({ flower, frame: budFrame(info.startMs - Date.now()), fade: 0, alpha: 1, glow: 0 });
@@ -320,11 +340,98 @@ export default function App() {
         return { flower, frame: Math.round(last * (1 - into / CLOSE_MS)), fade: dissolve(into, CLOSE_MS), alpha: 1, glow: 0 };
       },
       done: async () => {
+        activeBud.current = null;
         setBudLabel(null);
         if (label) await invoke("resize_flower", SMALL);
         afterAnimation();
       },
     });
+  }
+
+  // ------------------------------------------------------------ the note box (a meeting just ended)
+  // The meeting's flower stands fully open at the top and the box rises under it. The petals take the
+  // colour of the feeling chip. When the box is done, the flower folds away like any bloom.
+  const noteFlower = (w: Waiting) => flowerForHour(w.hour);
+
+  function paintNote(w: Waiting, tint: FeelingId | null) {
+    paint({ flower: noteFlower(w), frame: FRAME_COUNT - 1, fade: 0, alpha: 1, glow: 0, tint });
+  }
+
+  async function openNote(w: Waiting) {
+    // already showing it, or someone is typing something else: wait for the turn
+    if (noteRef.current?.id === w.id) return;
+    if (cardOpen.current || (anim.current && !activeBud.current && !bloomActive.current)) {
+      if (!noteQueue.current.some((q) => q.id === w.id)) noteQueue.current.push(w);
+      return;
+    }
+    // a bud or bloom is on screen: the box goes first, and the bud comes back afterwards if still due
+    if (anim.current) {
+      cancelAnimationFrame(raf.current);
+      window.clearTimeout(slowTimer.current);
+      anim.current = null;
+      if (activeBud.current) pendingBud.current = activeBud.current;
+      activeBud.current = null;
+      bloomActive.current = false;
+      pendingBloom.current = null;
+    }
+    hideNotice(false);
+    cardOpen.current = true;
+    noteRef.current = w;
+    feelingRef.current = null;
+    setFeelingState(null);
+    setBudLabel(null);
+    setNote(w);
+    await invoke("resize_flower", NOTE_SIZE);
+    paintNote(w, null);
+    await invoke("set_clickthrough", { on: false });
+    await invoke("show_flower");
+  }
+
+  function chooseFeeling(f: FeelingId | null) {
+    feelingRef.current = f;
+    setFeelingState(f);
+    if (noteRef.current) paintNote(noteRef.current, f);
+  }
+
+  // The box goes away and the flower folds shut (4 seconds, the last one dissolving).
+  async function closeNote(afterwards: "fold" | "evening") {
+    const w = noteRef.current;
+    const tint = feelingRef.current;
+    noteRef.current = null;
+    setNote(null);
+    await invoke("set_typing", { on: false });
+    if (afterwards === "evening") {
+      // the last meeting of the day: its box goes straight on to the end-of-day questions
+      setEvening(true);
+      await invoke("resize_flower", WITH_CARD);
+      await applyBase();
+      return;
+    }
+    cardOpen.current = false;
+    await invoke("resize_flower", SMALL);
+    if (!w) return afterAnimation();
+    const flower = noteFlower(w);
+    const last = FRAME_COUNT - 1;
+    paint({ flower, frame: last, fade: 0, alpha: 1, glow: 0, tint });
+    await invoke("set_clickthrough", { on: true });
+    run({
+      startedAt: performance.now(),
+      sample: (t) =>
+        t >= CLOSE_MS
+          ? null
+          : { flower, frame: Math.round(last * (1 - t / CLOSE_MS)), fade: dissolve(t, CLOSE_MS), alpha: 1, glow: 0, tint },
+      done: afterAnimation,
+    });
+  }
+
+  // Esc: the box hides, the note stays waiting (the tray says "1 note waiting").
+  const hideNote = () => closeNote("fold");
+
+  // Saved and shown. The last meeting of the day goes on to the evening questions, once a day.
+  async function noteDone() {
+    const w = noteRef.current;
+    if (w?.last && !(await loadDay(dayKey(new Date()))).done) return closeNote("evening");
+    return closeNote("fold");
   }
 
   // Clicking a bloom folds it shut early.
@@ -502,6 +609,12 @@ export default function App() {
       countMeetings(event.payload.count ?? 1); // only the number is kept, never a title
       bud(event.payload);
     });
+    // A meeting just ended (or "N notes waiting" was clicked in the tray): open a note box.
+    const stopNoteBox = listen<Waiting>("note-box", (event) => openNote(event.payload));
+    const stopOpenNote = listen("open-note", async () => {
+      const waiting = await nextWaiting();
+      if (waiting) openNote(waiting);
+    });
     const stopNotices = listen("needs-signin", () => showNotice());
     // Settings were changed (new start time, end time, city...): look again at the clock.
     const stopProfile = listen("profile-changed", async () => {
@@ -528,6 +641,8 @@ export default function App() {
       darkQuery.removeEventListener("change", onThemeChange);
       stopBloom.then((stop) => stop());
       stopBud.then((stop) => stop());
+      stopNoteBox.then((stop) => stop());
+      stopOpenNote.then((stop) => stop());
       window.clearTimeout(slowTimer.current);
       stopNotices.then((stop) => stop());
       stopProfile.then((stop) => stop());
@@ -537,7 +652,21 @@ export default function App() {
   }, []);
 
   return (
-    <div className={evening ? "stage with-card" : budLabel ? "stage with-label" : "stage"}>
+    <div
+      className={
+        evening ? "stage with-card" : note ? "stage with-note" : budLabel ? "stage with-label" : "stage"
+      }
+    >
+      {note && (
+        <NoteBox
+          key={note.id}
+          meeting={note}
+          feeling={feeling}
+          onFeeling={chooseFeeling}
+          onHide={hideNote}
+          onDone={noteDone}
+        />
+      )}
       {evening && (
         <Evening
           profile={profile.current}

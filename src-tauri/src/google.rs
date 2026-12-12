@@ -359,9 +359,13 @@ pub struct Attendee {
     pub is_me: bool,
     #[serde(rename = "responseStatus")]
     pub response_status: Option<String>,
+    #[serde(rename = "displayName")]
+    pub display_name: Option<String>,
+    pub email: Option<String>,
 }
 
-/// Only what we need from an event. Notice there is no title here: we never ask for it.
+/// Only what we need from an event. The title and guest names are used for the note box after
+/// a meeting. They are kept only in the notes file on this computer, never sent anywhere.
 #[derive(Deserialize, Debug)]
 pub struct RawEvent {
     pub id: String,
@@ -371,6 +375,8 @@ pub struct RawEvent {
     #[serde(rename = "eventType")]
     pub event_type: Option<String>,
     pub start: Option<EventTime>,
+    pub end: Option<EventTime>,
+    pub summary: Option<String>,
     #[serde(default)]
     pub attendees: Vec<Attendee>,
 }
@@ -398,10 +404,10 @@ pub async fn list_events(
         .append_pair("timeMin", from)
         .append_pair("timeMax", to)
         .append_pair("maxResults", "250")
-        // we ask for no titles, no descriptions, no guests' names
+        // we ask for no descriptions or links: only the title, times and who is invited
         .append_pair(
             "fields",
-            "items(id,iCalUID,status,eventType,start,attendees(self,responseStatus))",
+            "items(id,iCalUID,status,eventType,summary,start,end,attendees(self,responseStatus,displayName,email))",
         );
     let reply = reqwest::Client::new().get(url).bearer_auth(&token).send().await?;
     if reply.status() == reqwest::StatusCode::UNAUTHORIZED {
