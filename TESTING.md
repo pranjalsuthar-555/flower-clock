@@ -78,10 +78,28 @@ Not finished yet (waiting for you)
 - The age range is saved but nothing uses it yet.
 
 Automatic tests
-- [x] `npm.cmd test`: times, opening/closing flowers, sunset glow, the day clock, ideas (20 tests).
+- [x] `npm.cmd test`: times, opening/closing flowers, sunset glow, the day clock, ideas, the 72 seasons (23 tests).
 
-## Step 4: The evening card image (not built yet)
-- [ ] (to fill in when Step 4 is built)
+## Step 4: The pressed flower card
+- [x] A card is drawn when you finish the two evening questions, and saved as
+      `Pictures\Flower Clocklower-clock-YYYY-MM-DD.png` (1080 x 1350). (Checked on a test day.)
+- [x] "Copy card" puts the picture on the clipboard (checked: a 1080 x 1350 image was there).
+- [x] Every one of the 72 Japanese names can be printed by the font (checked by a script).
+- [ ] Open the saved card. It looks like a herbarium page: cream paper with a faint grid, the flower
+      off-centre with empty space around it, the Latin name in italic, the English name underneath.
+- [ ] It shows the right flower for your end time, with the warm sunset glow on days that end near sunset.
+- [ ] "Opened" and "closed" show the real times the flower opened and began to close
+      (if the app was not running then, your Settings times are used instead).
+- [ ] "N meetings" matches the meetings that really bloomed that day, and **no meeting title** appears.
+      (A meeting is counted when its bloom happens. If you restart the app inside the 10 minutes
+      before a meeting, that one may be counted twice.)
+- [ ] Your promise is printed. With no promise, that line is simply missing.
+- [ ] At the bottom is today's micro-season in Japanese and English
+      (12 Dec: 熊蟄穴, "Bears start hibernating in their dens").
+- [ ] **YOU** Paste the copied card into a chat or an Instagram / Pinterest post: it arrives as a picture.
+- [ ] **YOU** Check `src/seasons.ts` (the 72 names and start dates) against a source you trust.
+      Three names (黄鶯睍睆, 雉始雊, 鱖魚群) print in hiragana because the font lacks those kanji.
+- [ ] Save two evenings on two different days: two files, no overwriting. Same day twice: one file, replaced.
 
 ## Whole-app checks
 - [ ] **YOU** Leave the app running for a whole real day. No crash, no growing memory, no stray window.

@@ -111,7 +111,8 @@ pub async fn run(app: AppHandle) {
         due.sort_by_key(|m| m.start);
         if let Some(first) = due.first() {
             // the page picks the flower from the hour (see flowers.ts)
-            let _ = app.emit("bloom", serde_json::json!({ "hour": first.start.hour() }));
+            // "count" is how many meetings this bloom stands for (the evening card counts them)
+            let _ = app.emit("bloom", serde_json::json!({ "hour": first.start.hour(), "count": due.len() }));
             for m in &due {
                 already_bloomed.insert(m.key.clone());
             }

@@ -18,7 +18,8 @@ import { listen } from "@tauri-apps/api/event";
 import { FRAME_COUNT, GRID, GRID_LINE, PALETTES, type Theme } from "./pixel";
 import { FLOWERS, flowerForHour, type FlowerId } from "./flowers";
 import { closingFlower, openingFlower, type Profile, DEFAULT_PROFILE } from "./profile";
-import { DIM_ALPHA, dayKey, phaseAt, remainingFraction, workFrame } from "./day";
+import { DIM_ALPHA, clockText, dayKey, phaseAt, plainTime, remainingFraction, workFrame } from "./day";
+import { cardToPng, renderCard } from "./card";
 import { glowPalette, todaysGlow } from "./sun";
 import { EMPTY_FEEDBACK, type Feedback } from "./ideas";
 import { loadDay, loadFeedback, loadProfile, saveDay, saveFeedback, type DayRecord } from "./storage";
@@ -266,6 +267,7 @@ export default function App() {
   // The start time: the flower of that hour opens.
   async function wake() {
     mode.current = "work";
+    rememberOnce("openedAt"); // the first opening of the day is the one the card shows
     const target = staticSample()!;
     paint({ ...target, frame: 0 });
     await invoke("set_clickthrough", { on: true });
@@ -283,6 +285,7 @@ export default function App() {
     const p = profile.current;
     const from = staticSample()!; // the day's flower as it is now (read before the mode changes)
     mode.current = "closing";
+    rememberOnce("closedAt");
     const last = FRAME_COUNT - 1;
     const glow = glowToday();
     await invoke("set_clickthrough", { on: true });
@@ -317,6 +320,45 @@ export default function App() {
     setEvening(true);
     await invoke("resize_flower", WITH_CARD);
     await applyBase();
+  }
+
+  // Remember the time of day's first opening or closing, for the card ("9:58").
+  async function rememberOnce(field: "openedAt" | "closedAt") {
+    const key = dayKey(new Date());
+    const record = await loadDay(key);
+    if (!record[field]) await saveDay(key, { [field]: clockText(new Date()) });
+  }
+
+  // One more meeting (or several) bloomed today. Only the number is kept, never a title.
+  async function countMeetings(count: number) {
+    const key = dayKey(new Date());
+    const record = await loadDay(key);
+    await saveDay(key, { meetings: record.meetings + count });
+  }
+
+  // Draw tonight's pressed flower card, save it in Pictures, and say where it went.
+  async function makeCard(): Promise<string | null> {
+    try {
+      const now = new Date();
+      const key = dayKey(now);
+      const record = await loadDay(key);
+      const p = profile.current;
+      const canvas = await renderCard({
+        flower: closingFlower(p.end),
+        date: now,
+        opened: record.openedAt || plainTime(p.start), // if the app was not running then, use your set time
+        closed: record.closedAt || plainTime(p.end),
+        meetings: record.meetings,
+        promise: record.promised,
+        glow: glowToday(),
+      });
+      const png = await cardToPng(canvas);
+      const path = await invoke<string>("save_card", png, { headers: { filename: `flower-clock-${key}.png` } });
+      await saveDay(key, { cardPath: path });
+      return path;
+    } catch {
+      return null; // the card is a bonus: if it fails, the evening carries on
+    }
   }
 
   // Save what was typed, as it is typed in.
@@ -383,8 +425,9 @@ export default function App() {
   useEffect(() => {
     // "Bloom now" in the tray menu, or a meeting 10 minutes away, sends this message.
     // It may name a flower ({ flower: "pimpernel" }) or the hour the meeting starts ({ hour: 14 }).
-    const stopBloom = listen<{ flower?: FlowerId; hour?: number } | null>("bloom", (event) => {
+    const stopBloom = listen<{ flower?: FlowerId; hour?: number; count?: number } | null>("bloom", (event) => {
       const p = event.payload;
+      if (p && "hour" in p && p.hour !== undefined) countMeetings(p.count ?? 1); // a real meeting, not "Bloom now"
       bloom(p?.flower ?? (p?.hour !== undefined ? flowerForHour(p.hour) : "lily"));
     });
     const stopNotices = listen("needs-signin", () => showNotice());
@@ -426,6 +469,7 @@ export default function App() {
           profile={profile.current}
           feedback={feedback.current}
           onSave={saveAnswer}
+          onCard={makeCard}
           onFeedback={(fb) => {
             feedback.current = fb;
             saveFeedback(fb);

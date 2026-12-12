@@ -28,6 +28,8 @@ rand = "0.10.5"
 open = "5.4.5"
 reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "json", "form"] }
 keyring = { version = "3", features = ["windows-native"] }
+arboard = "3.7.0"
+image = { version = "0.25.10", default-features = false, features = ["png"] }
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

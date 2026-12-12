@@ -13,17 +13,20 @@ import type { DayRecord } from "./storage";
 interface Props {
   profile: Profile;
   feedback: Feedback;
-  onSave: (patch: Partial<DayRecord>) => void; //  save answers as they are given
+  onSave: (patch: Partial<DayRecord>) => Promise<void>; // save answers as they are given
+  onCard: () => Promise<string | null>; //          draw and save tonight's pressed flower card
   onFeedback: (fb: Feedback) => void; //            save the "More like this" / "Not for me" taps
   onClose: () => void; //                           the evening is over
 }
 
 type Step = "promised" | "tomorrow" | "idea";
 
-export default function Evening({ profile, feedback, onSave, onFeedback, onClose }: Props) {
+export default function Evening({ profile, feedback, onSave, onCard, onFeedback, onClose }: Props) {
   const [step, setStep] = useState<Step>("promised");
   const [text, setText] = useState("");
   const [idea, setIdea] = useState<PickedIdea | null>(null);
+  const [cardPath, setCardPath] = useState<string | null>(null); // where tonight's card was saved
+  const [copied, setCopied] = useState(false);
   const seen = useRef<string[]>([]); // ideas already shown tonight
   const fb = useRef(feedback);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -48,16 +51,17 @@ export default function Evening({ profile, feedback, onSave, onFeedback, onClose
   }
 
   // "Next" and "Skip" on the two questions
-  function answer(skip: boolean) {
+  async function answer(skip: boolean) {
     const value = skip ? "" : text.trim();
     if (step === "promised") {
-      if (value) onSave({ promised: value });
+      if (value) await onSave({ promised: value });
       setText("");
       setStep("tomorrow");
     } else {
-      if (value) onSave({ tomorrow: value });
+      if (value) await onSave({ tomorrow: value });
       setText("");
       showIdea();
+      onCard().then(setCardPath); // the card is drawn and saved while you read your idea
     }
   }
 
@@ -125,6 +129,20 @@ export default function Evening({ profile, feedback, onSave, onFeedback, onClose
                 Not for me
               </button>
             </div>
+          )}
+          {cardPath && (
+            <p className="evening-saved">
+              Your pressed card is in Pictures.{" "}
+              <button
+                className="evening-link"
+                onClick={async () => {
+                  await invoke("copy_card", { path: cardPath });
+                  setCopied(true);
+                }}
+              >
+                {copied ? "Copied" : "Copy card"}
+              </button>
+            </p>
           )}
           <div className="evening-row">
             <button className="evening-button" onClick={onClose}>

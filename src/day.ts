@@ -48,3 +48,14 @@ export function dayKey(now: Date): string {
 
 // If the person keeps working after the end time, the closed flower is dimmed a little.
 export const DIM_ALPHA = 0.62;
+
+// "9:58" for a time on the card (no leading zero on the hour).
+export function clockText(now: Date): string {
+  return `${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`;
+}
+
+// "09:00" from Settings -> "9:00".
+export function plainTime(hhmm: string): string {
+  const [h, m] = hhmm.split(":");
+  return `${Number(h)}:${m}`;
+}

@@ -11,7 +11,10 @@
     body        Limkin Pixel  sentences and messages, like "Please sign in again"
     (Pixelcastle is still loaded below but no job uses it now. It has no digits or
      punctuation except , and !  so it only suits short, letters-only words.)
-    label       Mono Biletik  times, numbers and Latin names, where letters should line up
+    label       Mono Biletik  times, numbers and small captions, where letters should line up
+    japanese    Misaki Gothic the Japanese line on the evening card ONLY. None of the four fonts
+                above has Japanese characters, so this free pixel font (see fonts/misaki) fills
+                that one gap. It is built on an 8 pixel grid, so it is used at 16 or 24 pixels.
 */
 
 @font-face {
@@ -56,6 +59,12 @@
 }
 
 @font-face {
+  font-family: "Misaki Gothic";
+  src: url("../fonts/misaki/misaki_gothic.ttf") format("truetype");
+  font-display: block;
+}
+
+@font-face {
   font-family: "Mono Biletik";
   src: url("../fonts/monobiletik/Mono_Biletik-Regular_1_0.woff2") format("woff2");
   font-display: block;
@@ -66,6 +75,7 @@
   --font-subheading: "Kospix";
   --font-body: "Limkin Pixel";
   --font-label: "Mono Biletik";
+  --font-japanese: "Misaki Gothic";
 }
 
 /* Pixel fonts stay sharp only when the browser does not smooth them. */

@@ -12,11 +12,25 @@ export interface DayRecord {
   ideaId: string; //    the last idea shown ("" if none)
   ideaText: string;
   done: boolean; //     the evening card was finished or closed, so don't show it again today
+  openedAt: string; //  "9:58", when the day's flower opened (empty if unknown)
+  closedAt: string; //  "19:04", when it began to close
+  meetings: number; //  how many meetings bloomed today (only the count, never a title)
+  cardPath: string; //  where tonight's pressed flower card was saved
 }
 
 export type DayLog = Record<string, DayRecord>; // key: "2026-12-12"
 
-const EMPTY_DAY: DayRecord = { promised: "", tomorrow: "", ideaId: "", ideaText: "", done: false };
+const EMPTY_DAY: DayRecord = {
+  promised: "",
+  tomorrow: "",
+  ideaId: "",
+  ideaText: "",
+  done: false,
+  openedAt: "",
+  closedAt: "",
+  meetings: 0,
+  cardPath: "",
+};
 const KEEP_DAYS = 90; // older evenings are forgotten, so the file never grows without end
 
 async function readJson<T>(name: string, fallback: T): Promise<T> {

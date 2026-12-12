@@ -167,3 +167,9 @@ canvas {
     color: #ffc4e1;
   }
 }
+
+.evening-saved {
+  margin-top: 8px !important;
+  font-family: var(--font-label);
+  font-size: 13px;
+}

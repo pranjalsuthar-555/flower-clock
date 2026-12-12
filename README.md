@@ -43,7 +43,15 @@ where flowers open and close at set hours.
   and a little dim. No sound anywhere.
 - City-specific evening ideas go in `src/cityIdeas.ts` (empty until you paste them in).
 
-Not here yet: the evening pressed-flower card image, and starting with Windows.
+- The pressed flower card (milestone 4): after your two evening answers, a picture is drawn like a
+  herbarium page (cream paper with a faint grid, the flower off-centre like ikebana, its Latin and
+  English name, when it opened and closed, how many meetings, your promise, and today's Japanese
+  micro-season in Japanese and English). It is saved in `Pictures\Flower Clock`, and "Copy card"
+  puts it on the clipboard. Meeting titles never appear. The 72 micro-seasons are in `src/seasons.ts`.
+  The Japanese line uses Misaki Gothic (free, see `fonts/misaki`) because none of the other four
+  fonts has Japanese characters.
+
+Not here yet: starting with Windows.
 
 Everything still to try is in `TESTING.md`. Run the automatic tests with `npm.cmd test`.
 

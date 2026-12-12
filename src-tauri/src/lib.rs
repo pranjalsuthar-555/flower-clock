@@ -74,6 +74,63 @@ fn set_clickthrough(window: WebviewWindow, on: bool) {
     let _ = window.set_ignore_cursor_events(on);
 }
 
+// ---------------------------------------------------------------- the evening card image
+// The page draws the card and sends the PNG bytes here. We save it in
+// Pictures\Flower Clock\ and tell the page where it went.
+// The file name comes in the "filename" header, for example flower-clock-2026-12-12.png.
+#[tauri::command]
+fn save_card(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("no image received".into());
+    };
+    let name = request
+        .headers()
+        .get("filename")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("flower-clock-card.png");
+    // keep only a plain file name, so nothing can be written anywhere else
+    let name: String = name.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '.').collect();
+    if !name.ends_with(".png") {
+        return Err("not a png name".into());
+    }
+    let folder = app
+        .path()
+        .picture_dir()
+        .map_err(|e| e.to_string())?
+        .join("Flower Clock");
+    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    let path = folder.join(name);
+    std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+// Put a saved card on the clipboard as a picture, so it can be pasted straight into a chat or post.
+// Only files inside Pictures\Flower Clock can be copied.
+#[tauri::command]
+fn copy_card(app: AppHandle, path: String) -> Result<(), String> {
+    let folder = app
+        .path()
+        .picture_dir()
+        .map_err(|e| e.to_string())?
+        .join("Flower Clock");
+    let file = std::path::PathBuf::from(&path);
+    let inside = file.canonicalize().ok().zip(folder.canonicalize().ok()).is_some_and(|(f, d)| f.starts_with(d));
+    if !inside {
+        return Err("that file is not a Flower Clock card".into());
+    }
+    let picture = image::open(&file).map_err(|e| e.to_string())?.to_rgba8();
+    let (width, height) = picture.dimensions();
+    arboard::Clipboard::new()
+        .and_then(|mut clipboard| {
+            clipboard.set_image(arboard::ImageData {
+                width: width as usize,
+                height: height as usize,
+                bytes: picture.into_raw().into(),
+            })
+        })
+        .map_err(|e| e.to_string())
+}
+
 // Read or write one of the three day files (profile, day, feedback). See store.rs.
 #[tauri::command]
 fn read_store(name: String) -> Result<String, String> {
@@ -207,6 +264,8 @@ pub fn run() {
             resize_flower,
             set_typing,
             set_clickthrough,
+            save_card,
+            copy_card,
             read_store,
             write_store,
             open_settings,

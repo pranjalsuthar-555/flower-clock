@@ -7,6 +7,7 @@ import { glowPalette, glowStrength, sunsetFor, todaysGlow } from "./sun";
 import { dayKey, phaseAt, remainingFraction, workFrame } from "./day";
 import { dislikeIdea, EMPTY_FEEDBACK, eligibleIdeas, likeIdea, pickIdea, tagWeight } from "./ideas";
 import { PALETTES } from "./pixel";
+import { SEASONS, seasonFor } from "./seasons";
 
 const at = (h: number, m = 0) => new Date(2026, 5, 15, h, m, 0); // 15 June 2026, local time
 
@@ -143,5 +144,32 @@ describe("evening ideas", () => {
     let fb = EMPTY_FEEDBACK;
     for (let k = 0; k < 20; k++) fb = dislikeIdea(fb, "x" + k, "food");
     expect(tagWeight("food", fb)).toBeGreaterThan(0);
+  });
+});
+
+describe("Japanese micro-seasons", () => {
+  it("has all 72, about 5 days apart", () => {
+    expect(SEASONS).toHaveLength(72);
+    for (let i = 0; i < SEASONS.length; i++) {
+      const a = SEASONS[i];
+      const b = SEASONS[(i + 1) % SEASONS.length];
+      const days = (Date.UTC(2025, b.month - 1, b.day) - Date.UTC(2025, a.month - 1, a.day)) / 86400000;
+      const gap = days < 0 ? days + 365 : days;
+      expect(gap).toBeGreaterThanOrEqual(4);
+      expect(gap).toBeLessThanOrEqual(6);
+    }
+  });
+  it("finds the season of a date, including the examples in the plan", () => {
+    expect(seasonFor(new Date(2026, 11, 12)).ja).toBe("熊蟄穴");
+    expect(seasonFor(new Date(2026, 11, 7)).ja).toBe("閉塞成冬"); // early December
+    expect(seasonFor(new Date(2026, 11, 11)).ja).toBe("閉塞成冬");
+    expect(seasonFor(new Date(2026, 2, 26)).ja).toBe("桜始開"); // late March
+    expect(seasonFor(new Date(2026, 0, 1)).ja).toBe("雪下出麦");
+    expect(seasonFor(new Date(2026, 11, 31)).ja).toBe("麋角解");
+    expect(seasonFor(new Date(2026, 1, 3)).ja).toBe("鶏始乳");
+    expect(seasonFor(new Date(2026, 1, 4)).ja).toBe("東風解凍");
+  });
+  it("gives a hiragana reading for the three names the font cannot print", () => {
+    expect(SEASONS.filter((s) => s.shownAs).map((s) => s.ja).sort()).toEqual(["雉始雊", "鱖魚群", "黄鶯睍睆"].sort());
   });
 });
