@@ -15,11 +15,12 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { FRAME_COUNT, GRID, GRID_LINE, PALETTES, type Theme } from "./pixel";
+import { FRAME_COUNT, GRID, PALETTES, STITCH_EDGE, STITCH_LINE, type Theme } from "./pixel";
 import { FLOWERS, flowerForHour, type FlowerId } from "./flowers";
 import { closingFlower, openingFlower, type Profile, DEFAULT_PROFILE } from "./profile";
 import { DIM_ALPHA, clockText, dayKey, phaseAt, plainTime, remainingFraction, workFrame } from "./day";
 import { cardToPng, renderCard } from "./card";
+import { HOLD_MS as BUD_HOLD_MS, budFrame, zoneLabel } from "./bud";
 import { glowPalette, todaysGlow } from "./sun";
 import { EMPTY_FEEDBACK, type Feedback } from "./ideas";
 import { loadDay, loadFeedback, loadProfile, saveDay, saveFeedback, type DayRecord } from "./storage";
@@ -33,11 +34,20 @@ const DISSOLVE_MS = 1000; // the last part of any closing, when squares vanish
 const DISSOLVE_STEPS = 8; // the fade happens in 8 jumps, never smoothly
 const WAKE_MS = 3000; //     the day's flower opens at the start time
 const DAY_CLOSE_MS = 9000; // the day's flower closes: 1s to change flower, then 8s closing
-const CELL_CSS_PX = 7; //    each square is 7 screen pixels wide
+const CELL_CSS_PX = 5; //    each square is 5 screen pixels wide (smaller, so the stitches look finer)
 
 // ---- window sizes (in screen points)
-const SMALL = { width: 224, height: 224 };
+const SMALL = { width: 176, height: 176 };
 const WITH_CARD = { width: 340, height: 500 };
+const WITH_LABEL = { width: 176, height: 208 }; // a bud with the small "their time" line under it
+
+// A meeting 10 minutes away, as the calendar reader reports it.
+interface BudInfo {
+  hour: number; //          the hour the meeting starts (picks the flower)
+  startMs: number; //       when it starts (milliseconds since 1970)
+  tz?: string | null; //    the time zone it was made in, like "Europe/Berlin"
+  count?: number; //        how many meetings this bud stands for
+}
 
 // What to paint right now.
 interface Sample {
@@ -53,6 +63,7 @@ interface Anim {
   startedAt: number;
   sample: (t: number) => Sample | null;
   done: () => void;
+  slow?: (t: number) => boolean; // true = only look once a second (a bud grows over minutes)
 }
 
 // What the flower is doing at the moment (apart from a bloom, which sits on top).
@@ -88,6 +99,9 @@ export default function App() {
   const bloomActive = useRef(false);
   const foldAt = useRef<number | null>(null); // ms into a bloom when it was clicked shut
   const pendingBloom = useRef<FlowerId | null>(null); // a bloom that arrived during another animation
+  const pendingBud = useRef<BudInfo | null>(null); //   a bud that arrived during another animation
+  const slowTimer = useRef(0);
+  const [budLabel, setBudLabel] = useState<string | null>(null); // "6:00 AM Berlin" under the bud
 
   const [evening, setEvening] = useState(false); // is the evening card showing?
   const [notice, setNotice] = useState(false); //   is "Please sign in again" showing?
@@ -123,8 +137,11 @@ export default function App() {
         if (letter === "." || squareLuck(x, y) < s.fade) continue;
         ctx.fillStyle = colours[letter];
         ctx.fillRect(x * cell, y * cell, cell, cell);
-        // the faint cross-stitch line along the right and bottom of each square
-        ctx.fillStyle = GRID_LINE[theme];
+        // the stitch: a pale edge on the top and left, a dark gap on the right and bottom
+        ctx.fillStyle = STITCH_EDGE;
+        ctx.fillRect(x * cell, y * cell, cell - line, line);
+        ctx.fillRect(x * cell, y * cell, line, cell - line);
+        ctx.fillStyle = STITCH_LINE[theme];
         ctx.fillRect(x * cell + cell - line, y * cell, line, cell);
         ctx.fillRect(x * cell, y * cell + cell - line, cell, line);
       }
@@ -193,17 +210,28 @@ export default function App() {
       return;
     }
     paint(s);
-    raf.current = requestAnimationFrame(tick);
+    if (a.slow?.(now - a.startedAt)) {
+      slowTimer.current = window.setTimeout(() => tick(performance.now()), 1000);
+    } else {
+      raf.current = requestAnimationFrame(tick);
+    }
   }
 
   function run(a: Anim) {
     cancelAnimationFrame(raf.current);
+    window.clearTimeout(slowTimer.current);
     anim.current = a;
     raf.current = requestAnimationFrame(tick);
   }
 
   // Whenever an animation ends: play a waiting bloom, or go back to the day's flower.
   function afterAnimation() {
+    if (pendingBud.current && !cardOpen.current) {
+      const waiting = pendingBud.current;
+      pendingBud.current = null;
+      bud(waiting);
+      return;
+    }
     if (pendingBloom.current && !cardOpen.current) {
       const which = pendingBloom.current;
       pendingBloom.current = null;
@@ -252,6 +280,48 @@ export default function App() {
       },
       done: () => {
         bloomActive.current = false;
+        afterAnimation();
+      },
+    });
+  }
+
+  // ------------------------------------------------------------ a bud (a meeting 10 minutes away)
+  // The bud is the closed first frame of that hour's flower. It grows one frame at a time by the
+  // real clock, opens fully at the start, stays open a moment, then folds. Clicks pass through it,
+  // because it sits on the screen for ten minutes.
+  async function bud(info: BudInfo) {
+    if (cardOpen.current) return; // never interrupt someone who is typing their evening answers
+    const closeAt = info.startMs + BUD_HOLD_MS;
+    if (Date.now() >= closeAt) return; // that meeting is already over
+    if (anim.current) {
+      pendingBud.current = info; // wait for the animation that is running
+      return;
+    }
+    hideNotice(false);
+    bloomActive.current = false;
+    const flower = flowerForHour(info.hour);
+    const label = zoneLabel(info.startMs, info.tz, Intl.DateTimeFormat().resolvedOptions().timeZone);
+    const last = FRAME_COUNT - 1;
+
+    setBudLabel(label);
+    if (label) await invoke("resize_flower", WITH_LABEL);
+    paint({ flower, frame: budFrame(info.startMs - Date.now()), fade: 0, alpha: 1, glow: 0 });
+    await invoke("set_clickthrough", { on: true });
+    await invoke("show_flower");
+
+    run({
+      startedAt: performance.now(),
+      slow: () => Date.now() < closeAt - 1000, // fast again for the last second, then the fold
+      sample: () => {
+        const now = Date.now();
+        if (now < closeAt) return { flower, frame: budFrame(info.startMs - now), fade: 0, alpha: 1, glow: 0 };
+        const into = now - closeAt;
+        if (into >= CLOSE_MS) return null;
+        return { flower, frame: Math.round(last * (1 - into / CLOSE_MS)), fade: dissolve(into, CLOSE_MS), alpha: 1, glow: 0 };
+      },
+      done: async () => {
+        setBudLabel(null);
+        if (label) await invoke("resize_flower", SMALL);
         afterAnimation();
       },
     });
@@ -423,12 +493,14 @@ export default function App() {
 
   // ------------------------------------------------------------ start up
   useEffect(() => {
-    // "Bloom now" in the tray menu, or a meeting 10 minutes away, sends this message.
-    // It may name a flower ({ flower: "pimpernel" }) or the hour the meeting starts ({ hour: 14 }).
-    const stopBloom = listen<{ flower?: FlowerId; hour?: number; count?: number } | null>("bloom", (event) => {
-      const p = event.payload;
-      if (p && "hour" in p && p.hour !== undefined) countMeetings(p.count ?? 1); // a real meeting, not "Bloom now"
-      bloom(p?.flower ?? (p?.hour !== undefined ? flowerForHour(p.hour) : "lily"));
+    // "Bloom now" in the tray menu sends this message (a short test bloom).
+    const stopBloom = listen<{ flower?: FlowerId } | null>("bloom", (event) => {
+      bloom(event.payload?.flower ?? "lily");
+    });
+    // A meeting 10 minutes away: the calendar reader sends this, and the bud begins.
+    const stopBud = listen<BudInfo>("bud", (event) => {
+      countMeetings(event.payload.count ?? 1); // only the number is kept, never a title
+      bud(event.payload);
     });
     const stopNotices = listen("needs-signin", () => showNotice());
     // Settings were changed (new start time, end time, city...): look again at the clock.
@@ -455,6 +527,8 @@ export default function App() {
       window.clearInterval(timer);
       darkQuery.removeEventListener("change", onThemeChange);
       stopBloom.then((stop) => stop());
+      stopBud.then((stop) => stop());
+      window.clearTimeout(slowTimer.current);
       stopNotices.then((stop) => stop());
       stopProfile.then((stop) => stop());
       cancelAnimationFrame(raf.current);
@@ -463,7 +537,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className={evening ? "stage with-card" : "stage"}>
+    <div className={evening ? "stage with-card" : budLabel ? "stage with-label" : "stage"}>
       {evening && (
         <Evening
           profile={profile.current}
@@ -478,6 +552,7 @@ export default function App() {
         />
       )}
       <canvas ref={canvasRef} onClick={onFlowerClick} />
+      {budLabel && !evening && <div className="bud-label">{budLabel}</div>}
       {notice && (
         <button className="notice" onClick={onNoticeClick}>
           Please sign in again

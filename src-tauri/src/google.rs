@@ -349,6 +349,8 @@ pub struct EventTime {
     pub date_time: Option<String>, // set for meetings with a time
     #[allow(dead_code)]
     pub date: Option<String>, //      set for all-day events (we skip those)
+    #[serde(rename = "timeZone")]
+    pub time_zone: Option<String>, // the time zone the meeting was made in, like "Europe/Berlin"
 }
 
 #[derive(Deserialize, Debug)]

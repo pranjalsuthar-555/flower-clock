@@ -173,3 +173,29 @@ canvas {
   font-family: var(--font-label);
   font-size: 13px;
 }
+
+/* ---------------------------------------------------------------- the bud's "their time" line */
+/* The flower stays at the top and one small line sits under it, like a label on a herbarium sheet. */
+.stage.with-label {
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bud-label {
+  padding: 3px 8px;
+  font-family: var(--font-label);
+  font-size: 13px;
+  line-height: 1.2;
+  color: #1f2f5c;
+  background: #fbe3ea;
+  border: 2px solid #1f2f5c;
+  white-space: nowrap;
+}
+
+@media (prefers-color-scheme: dark) {
+  .bud-label {
+    color: #fff8fc;
+    background: #1b1e30;
+    border-color: #2fe3ff;
+  }
+}

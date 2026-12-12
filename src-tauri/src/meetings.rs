@@ -1,6 +1,6 @@
 // meetings.rs: which calendar events count as meetings, and when to bloom.
 //
-// A meeting blooms the flower 10 minutes before it starts. We keep only the start
+// A bud appears 10 minutes before a meeting, grows, and opens when it starts. We keep only the start
 // time of each meeting. The title is never requested, so it cannot be stored or shown.
 
 use crate::{
@@ -15,7 +15,7 @@ use std::{
 };
 use tauri::{AppHandle, Emitter};
 
-const LEAD_MINUTES: i64 = 10; //        the flower blooms this long before a meeting
+const LEAD_MINUTES: i64 = 10; //        the bud appears this long before a meeting
 const LOOK_AHEAD_HOURS: i64 = 3; //     how far ahead we read the calendar
 const REFETCH_SECONDS: u64 = 300; //    how often we read the calendar again
 const CHECK_SECONDS: u64 = 15; //       how often we ask "is a meeting coming up?"
@@ -24,6 +24,9 @@ pub struct Meeting {
     /// The same meeting on two calendars gets the same key, so it blooms only once.
     pub key: String,
     pub start: DateTime<Local>,
+    /// The time zone the meeting was made in ("Europe/Berlin"), if Google says.
+    /// Shown under the bud when it is not yours.
+    pub time_zone: Option<String>,
 }
 
 /// Is this event a real meeting? If yes, when does it start?
@@ -46,13 +49,15 @@ pub fn to_meeting(event: &RawEvent) -> Option<Meeting> {
         return None;
     }
     // all-day events only have a date, no time: they do not count
-    let text = event.start.as_ref()?.date_time.as_ref()?;
+    let event_start = event.start.as_ref()?;
+    let text = event_start.date_time.as_ref()?;
     let start = DateTime::parse_from_rfc3339(text).ok()?.with_timezone(&Local);
 
     let uid = event.ical_uid.clone().unwrap_or_else(|| event.id.clone());
     Some(Meeting {
         key: format!("{uid}|{}", start.timestamp()),
         start,
+        time_zone: event_start.time_zone.clone(),
     })
 }
 
@@ -112,7 +117,17 @@ pub async fn run(app: AppHandle) {
         if let Some(first) = due.first() {
             // the page picks the flower from the hour (see flowers.ts)
             // "count" is how many meetings this bloom stands for (the evening card counts them)
-            let _ = app.emit("bloom", serde_json::json!({ "hour": first.start.hour(), "count": due.len() }));
+            // The page grows the bud by the clock, so we only say when the meeting starts ("startMs")
+            // and the time zone it was made in ("tz").
+            let _ = app.emit(
+                "bud",
+                serde_json::json!({
+                    "hour": first.start.hour(),
+                    "startMs": first.start.timestamp_millis(),
+                    "tz": first.time_zone,
+                    "count": due.len()
+                }),
+            );
             for m in &due {
                 already_bloomed.insert(m.key.clone());
             }
@@ -206,6 +221,13 @@ mod tests {
     #[test]
     fn a_normal_meeting_counts() {
         assert!(to_meeting(&event(json!({}))).is_some());
+    }
+
+    #[test]
+    fn the_meetings_time_zone_is_kept() {
+        let with = event(json!({ "start": { "dateTime": "2026-12-14T10:30:00+05:30", "timeZone": "Europe/Berlin" } }));
+        assert_eq!(to_meeting(&with).unwrap().time_zone.as_deref(), Some("Europe/Berlin"));
+        assert_eq!(to_meeting(&event(json!({}))).unwrap().time_zone, None);
     }
 
     #[test]

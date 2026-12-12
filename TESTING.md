@@ -34,6 +34,16 @@ Legend: `[x]` checked by Claude on this computer (screenshots or automatic tests
       "Please sign in again" card; clicking it opens Settings.
 - [x] Meeting rules (filters, duplicates, timing) pass 10 automatic tests (`cargo test`).
 
+## Kenzan 1a: the bud
+- [x] The growth timing and the time zone line pass automatic tests (`npm.cmd test`, `cargo test`).
+- [ ] **YOU** Make a calendar event that starts **11 minutes from now** and wait a minute. A closed bud appears in the corner.
+- [ ] **YOU** Over the next minutes it opens a little at a time (6 frames, about 2 minutes each). It is fully open at the start time.
+- [ ] **YOU** About 20 seconds after the start it folds and dissolves, and the day's flower comes back.
+- [ ] **YOU** Clicks still reach whatever is under the bud.
+- [ ] **YOU** Make a second event 11 minutes out and set its time zone (Google Calendar: event, "Time zone") to another city, like Berlin. A small line like "6:00 AM Berlin" shows under the bud, and goes away at the end. An event in your own time zone shows no line.
+- [ ] **YOU** The squares look smaller and more stitch-like than before (pale top-left edge, dark gap on the right and bottom).
+- [ ] **YOU** "Bloom now" in the tray still plays the short bloom.
+
 ## Step 3: Your whole day
 Settings
 - [ ] Settings has a **Your day** section: start, end, name, "What truly relaxes you?" ticks, own words,

@@ -25,6 +25,11 @@ where flowers open and close at set hours.
   scarlet pimpernel at 9, ice plant at 10, water lily for other hours.
   All-day events, declined or cancelled meetings, focus time and out-of-office are skipped.
   Meeting titles are never requested, so they are never stored. Calendar access is read-only.
+- The bud (Kenzan step 1a): 10 minutes before a meeting, a closed bud of that hour's flower appears in the corner
+  and grows one frame at a time, by the real clock. It is fully open when the meeting starts, stays open 20 seconds,
+  then folds away. Clicks pass through it. If the meeting was made in a different time zone from yours, a small line
+  under the bud shows its clock, like "6:00 AM Berlin". "Bloom now" in the tray still plays the short test bloom.
+- The squares are a little smaller (5 screen pixels) with bolder stitch lines on the desktop flower.
 - If a Google sign-in runs out, a small "Please sign in again" card appears; click it to open Setup.
 - It follows Windows light or dark mode. In dark mode the same lily glows in night colours:
   moon-white petals, an electric cyan water line, a neon pink heart and yellow stamens.
@@ -82,6 +87,7 @@ To check the meeting rules without Google: `cd src-tauri` then `cargo test`.
 |---|---|
 | `src/pixel.ts` | The 10 colours (light and dark sets) and the shared drawing tools |
 | `src/lily.ts`, `pimpernel.ts`, `iceplant.ts` | The three flowers, each drawn frame by frame |
+| `src/bud.ts` | How the bud grows (which frame, when) and the time zone line |
 | `src/flowers.ts` | The flower list, and which hour gets which flower |
 | `src/Setup.tsx`, `setup.css` | The Setup window: connect Google, pick calendars |
 | `src/fonts.css` | The four fonts and their jobs |

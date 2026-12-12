@@ -52,6 +52,15 @@ export const GRID_LINE: Record<Theme, string> = {
   dark: "rgba(6, 8, 24, 0.45)",
 };
 
+// On the desktop flower the stitch lines are bolder, so each square reads as one stitch
+// (like a cross-stitch chart seen up close): a dark gap on the right and bottom, and a
+// pale edge on the top and left. The pressed card keeps the faint GRID_LINE above.
+export const STITCH_LINE: Record<Theme, string> = {
+  light: "rgba(31, 47, 92, 0.5)",
+  dark: "rgba(6, 8, 24, 0.7)",
+};
+export const STITCH_EDGE = "rgba(255, 255, 255, 0.3)";
+
 // ---------------------------------------------------------------- drawing
 export function emptyChart(): Chart {
   return Array.from({ length: GRID }, () => Array<string>(GRID).fill("."));
