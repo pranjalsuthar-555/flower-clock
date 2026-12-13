@@ -30,11 +30,12 @@ where flowers open and close at set hours.
   and grows one frame at a time, by the real clock. It is fully open when the meeting starts, stays open 20 seconds,
   then folds away. Clicks pass through it. If the meeting was made in a different time zone from yours, a small line
   under the bud shows its clock, like "6:00 AM Berlin". "Bloom now" in the tray still plays the short test bloom.
-- The squares are a little smaller (5 screen pixels) with bolder stitch lines on the desktop flower.
+- (Old: the squares used to have stitch lines. Step 1g removed them: the flower is now a dithered picture.)
 - If a Google sign-in runs out, a small "Please sign in again" card appears; click it to open Setup.
-- It follows Windows light or dark mode. In dark mode the same lily glows in night colours:
-  moon-white petals, an electric cyan water line, a neon pink heart and yellow stamens.
-- Fonts: Kospix (demo version, see `fonts/kospix/Readme.txt`) is in the `fonts` folder, ready for the first piece of text.
+- Look (Step 1g): there is no dark mode any more. Every screen uses only 7 colours (cobalt, white, cream,
+  sakura, hot pink, deep navy, and leaf green for leaves) and 2 fonts (Mono Biletik for titles, times, buttons
+  and amounts; Limkin Pixel for everything else). Light, feelings and sunset glow are made of dots in a
+  Bayer 4 by 4 pattern, never new colours.
 
 - Your whole day (milestone 3): Settings has a "Your day" section (start and end time, name, what
   relaxes you, people for the evenings, your city from a list, an optional age range). It is all
@@ -52,10 +53,8 @@ where flowers open and close at set hours.
 - The pressed flower card (milestone 4): after your two evening answers, a picture is drawn like a
   herbarium page (cream paper with a faint grid, the flower off-centre like ikebana, its Latin and
   English name, when it opened and closed, how many meetings, your promise, and today's Japanese
-  micro-season in Japanese and English). It is saved in `Pictures\Flower Clock`, and "Copy card"
+  micro-season in English; the Japanese line is hidden until a third font arrives in Stage 5). It is saved in `Pictures\Flower Clock`, and "Copy card"
   puts it on the clipboard. Meeting titles never appear. The 72 micro-seasons are in `src/seasons.ts`.
-  The Japanese line uses Misaki Gothic (free, see `fonts/misaki`) because none of the other four
-  fonts has Japanese characters.
 
 - The box after each meeting (Kenzan step 1b): when a meeting ends, the meeting's flower stands open and a small
   pixel box rises under it: "What's in your head about [meeting]?" Enter saves, Esc hides it for later (the tray then
@@ -146,7 +145,7 @@ To check the meeting rules without Google: `cd src-tauri` then `cargo test`.
 
 | File | What it is |
 |---|---|
-| `src/pixel.ts` | The 10 colours (light and dark sets) and the shared drawing tools |
+| `src/pixel.ts` | The 7 colours, the Bayer dots (`dotted`, `resolveColour`) and the shared drawing tools |
 | `src/lily.ts`, `pimpernel.ts`, `iceplant.ts` | The three flowers, each drawn frame by frame |
 | `src/NoteBox.tsx`, `notes.ts`, `feelings.ts` | The note box, how the page talks to the notes file, the six feelings and their petal colours |
 | `src-tauri/src/notes.rs` | The notes file (SQLite), the optional Claude sort, the tray "notes waiting" line |
@@ -158,7 +157,7 @@ To check the meeting rules without Google: `cd src-tauri` then `cargo test`.
 | `src/money.ts`, `Amounts.tsx`, `Convert.tsx`, `WorkWith.tsx` | Finding amounts in notes, the once-a-day Frankfurter rates, the Convert window and the people / currency part of Settings |
 | `src/flowers.ts` | The flower list, and which hour gets which flower |
 | `src/Setup.tsx`, `setup.css` | The Setup window: connect Google, pick calendars |
-| `src/fonts.css` | The four fonts and their jobs |
+| `src/fonts.css` | The two fonts and their jobs |
 | `src-tauri/src/google.rs` | Google sign-in and reading the calendar |
 | `src-tauri/src/meetings.rs` | Which events count, and the 10-minute clock |
 | `src-tauri/src/store.rs` | The small settings file |

@@ -64,16 +64,12 @@ function rect(layer: string[], x0: number, y0: number, x1: number, y1: number, c
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put(layer, x, y, c);
 }
 
-const DARK_WALL = "#1b1e30";
-const DARK_TRAY = "#141728";
-const DARK_SKY = "#0e1020";
-
 // ------------------------------------------------------------ the room
 const WIN = { x0: 50, y0: 4, x1: 67, y1: 19 }; // the window frame
 
 function drawRoom(back: string[], i: SceneInput) {
-  const { period, theme, quarter } = i;
-  const wall = theme === "dark" ? DARK_WALL : period === "night" ? "N" : period === "noon" ? "P" : "C";
+  const { period, quarter } = i;
+  const wall = period === "night" ? "N" : period === "noon" ? "P" : "C";
   rect(back, 0, 0, VASE_W - 1, 41, wall);
 
   // the window: a brown frame, the sky of the hour, and a cross of bars
@@ -83,10 +79,10 @@ function drawRoom(back: string[], i: SceneInput) {
   const sy0 = WIN.y0 + 1;
   const sy1 = WIN.y1 - 1;
   if (period === "night") {
-    rect(back, sx0, sy0, sx1, sy1, theme === "dark" ? DARK_SKY : "N");
+    rect(back, sx0, sy0, sx1, sy1, "N");
     for (const [x, y] of [[53, 6], [57, 9], [62, 7], [65, 12], [55, 15], [60, 16]]) put(back, x, y, "W");
     rect(back, 63, 14, 64, 15, "C"); // the moon
-    put(back, 64, 14, theme === "dark" ? DARK_SKY : "N");
+    put(back, 64, 14, "N");
   } else if (period === "sunset") {
     const third = Math.floor((sy1 - sy0 + 1) / 3);
     rect(back, sx0, sy0, sx1, sy0 + third - 1, "S");
@@ -133,7 +129,7 @@ function drawDrift(back: string[], i: SceneInput) {
   const colour =
     i.quarter === "spring" ? "S"
     : i.quarter === "autumn" ? "O"
-    : i.quarter === "winter" ? (night || i.theme === "dark" ? "W" : "B")
+    : i.quarter === "winter" ? (night ? "W" : "B")
     : night ? "C"
     : null; // in summer by day nothing falls
   if (!colour) return;
@@ -178,12 +174,12 @@ function drawGuides(overlay: OverlayCell[], heads: { x: number; y: number }[]) {
 }
 
 // ------------------------------------------------------------ the table, the tray, the bowl, the kenzan
-function drawTableAndTray(front: string[], theme: Theme, period: Period) {
-  const dim = theme === "dark" || period === "night"; // at night the tray is dim too, so it does not glare
+function drawTableAndTray(front: string[], period: Period) {
+  const dim = period === "night"; // at night the tray is dim too, so it does not glare
   rect(front, 0, 42, VASE_W - 1, 43, "T");
-  rect(front, 0, 44, VASE_W - 1, 44, dim ? DARK_SKY : "N");
-  rect(front, 0, 45, VASE_W - 1, VASE_H - 1, dim ? DARK_TRAY : "C");
-  rect(front, 0, 45, VASE_W - 1, 45, dim ? DARK_SKY : "N");
+  rect(front, 0, 44, VASE_W - 1, 44, "N");
+  rect(front, 0, 45, VASE_W - 1, VASE_H - 1, dim ? "N" : "C");
+  rect(front, 0, 45, VASE_W - 1, 45, "N");
 }
 
 // A shallow bowl, with the kenzan: a flat plate of brown with 8 white pins standing in it.
@@ -218,8 +214,8 @@ function paintSprite(layer: string[], sprite: Sprite, cx: number, cy: number, co
 }
 
 // One standing stem: the line, two leaves, the head, and a second small bloom for a stem that has earned one.
-function drawStem(front: string[], s: StemView, foot: number, head: { x: number; y: number }, theme: Theme) {
-  const colours = headColours(s.look, s.feeling, theme);
+function drawStem(front: string[], s: StemView, foot: number, head: { x: number; y: number }) {
+  const colours = headColours(s.look, s.feeling);
   const fx = PIN_XS[foot];
   const stem = line(fx, PIN_Y, head.x, head.y);
   for (const p of stem) put(front, p.x, p.y, "G");
@@ -240,9 +236,9 @@ function drawStem(front: string[], s: StemView, foot: number, head: { x: number;
 }
 
 // A stem waiting in the tray: the head rests on a short green stub.
-function drawWaiting(front: string[], s: StemView, slot: number, theme: Theme) {
+function drawWaiting(front: string[], s: StemView, slot: number) {
   const spot = traySlot(slot);
-  const colours = headColours(s.look, s.feeling, theme);
+  const colours = headColours(s.look, s.feeling);
   for (let y = spot.y + 5; y <= spot.y + 8; y++) put(front, spot.x, y, "G");
   put(front, spot.x - 1, spot.y + 7, "G");
   put(front, spot.x + 1, spot.y + 6, "G");
@@ -251,11 +247,11 @@ function drawWaiting(front: string[], s: StemView, slot: number, theme: Theme) {
 }
 
 // The arrangement on its own, pressed flat for the herbarium: the stems and heads, no room and no bowl.
-export function buildPressed(stems: StemView[], placed: Record<string, Placed>, theme: Theme): string[] {
+export function buildPressed(stems: StemView[], placed: Record<string, Placed>): string[] {
   const front = blank();
   for (const s of stems) {
     const p = placed[s.id];
-    if (p) drawStem(front, s, p.pin, { x: p.hx, y: p.hy }, theme);
+    if (p) drawStem(front, s, p.pin, { x: p.hx, y: p.hy });
   }
   return front;
 }
@@ -274,18 +270,18 @@ export function buildScene(i: SceneInput): Scene {
   const heads = planted.map((s) => ({ x: i.placed[s.id].hx, y: i.placed[s.id].hy }));
   if (i.held && i.held.y < TRAY_TOP) heads.push(clampHead(i.held.x, i.held.y));
 
-  drawLight(overlay, i.breath, i.theme === "dark" || i.period === "night");
+  drawLight(overlay, i.breath, i.period === "night");
   drawGuides(overlay, heads);
 
-  drawTableAndTray(front, i.theme, i.period);
+  drawTableAndTray(front, i.period);
   drawBowl(front);
 
   i.stems.forEach((s, slot) => {
-    if (s.id !== heldId && !i.placed[s.id]) drawWaiting(front, s, slot, i.theme);
+    if (s.id !== heldId && !i.placed[s.id]) drawWaiting(front, s, slot);
   });
   for (const s of planted) {
     const p = i.placed[s.id];
-    drawStem(front, s, p.pin, { x: p.hx, y: p.hy }, i.theme);
+    drawStem(front, s, p.pin, { x: p.hx, y: p.hy });
   }
   if (i.held) {
     const s = i.stems.find((x) => x.id === i.held!.id);
@@ -293,12 +289,12 @@ export function buildScene(i: SceneInput): Scene {
       if (i.held.y < TRAY_TOP) {
         const taken = planted.map((o) => i.placed[o.id].pin);
         const head = clampHead(i.held.x, i.held.y);
-        drawStem(front, s, pinFor(head.x, taken), head, i.theme);
+        drawStem(front, s, pinFor(head.x, taken), head);
       } else {
         // above the tray, just the head, so it is clear that letting go here puts it back
         const hx = Math.min(VASE_W - 5, Math.max(4, Math.round(i.held.x)));
         const hy = Math.min(VASE_H - 5, Math.round(i.held.y));
-        paintSprite(front, s.look.sprite, hx, hy, headColours(s.look, s.feeling, i.theme));
+        paintSprite(front, s.look.sprite, hx, hy, headColours(s.look, s.feeling));
       }
     }
   }

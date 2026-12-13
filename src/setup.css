@@ -1,19 +1,19 @@
 /*
-  setup.css: the Setup window. Cream paper with a faint cross-stitch grid, navy
+  setup.css: the Setup window. Cream paper with a lattice of tiny dots, navy
   outlines, square corners, no gradients and no soft shadows.
   Fonts come from fonts.css: heading, subheading, body and label.
 */
 
 .setup {
-  --paper: #f8ecc6; /* cream */
-  --card: #ffffff;
-  --ink: #1f2f5c; /* navy */
-  --quiet: rgba(31, 47, 92, 0.72);
-  --accent: #f4b0c4; /* sakura pink */
-  --on-accent: #1f2f5c; /* text on top of the pink */
-  --accent-press: #dc6b93; /* deep pink */
-  --alert: #a52a48; /* deep red */
-  --grid: rgba(31, 47, 92, 0.07);
+  --paper: var(--cream); /* cream */
+  --card: var(--white);
+  --ink: var(--navy); /* navy */
+  --quiet: var(--navy);
+  --accent: var(--sakura); /* sakura pink */
+  --on-accent: var(--navy); /* text on top of the pink */
+  --accent-press: var(--hot); /* deep pink */
+  --alert: var(--navy); /* deep red */
+  --grid: var(--navy);
 
   position: fixed;
   inset: 0;
@@ -24,25 +24,13 @@
   padding: 24px 28px 20px;
   color: var(--ink);
   background-color: var(--paper);
-  /* the faint stitch grid */
-  background-image: linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  /* paper with a lattice of tiny navy dots, one every 8 squares (a halftone, no lines) */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='1' height='1' fill='%231b2140'/%3E%3C/svg%3E");
   background-size: 8px 8px;
+  image-rendering: pixelated;
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.5;
-}
-
-.setup[data-theme="dark"] {
-  --paper: #12141f;
-  --card: #1b1e30;
-  --ink: #fff8fc; /* moon white */
-  --quiet: rgba(255, 248, 252, 0.72);
-  --accent: #ff8fc2; /* neon sakura */
-  --on-accent: #12141f;
-  --accent-press: #ff4fa6;
-  --alert: #ff6aa8;
-  --grid: rgba(47, 227, 255, 0.07);
 }
 
 /* ---------------------------------------------------------------- top */
@@ -54,8 +42,6 @@
 }
 
 .lily-mark {
-  width: 96px;
-  height: 96px;
   image-rendering: pixelated;
   flex: none;
 }
@@ -296,10 +282,6 @@
 .field small {
   display: block;
   margin-top: 6px;
-}
-
-.setup[data-theme="dark"] .field input[type="time"] {
-  color-scheme: dark;
 }
 
 /* ---- people and places you work with */

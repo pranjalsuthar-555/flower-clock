@@ -8,15 +8,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { CITIES } from "./cities";
-import { GRID_LINE, PALETTES, STITCH_EDGE, STITCH_LINE, type Theme } from "./pixel";
+import { PALETTES, type Theme } from "./pixel";
 import { loadProfile, loadWorld, EMPTY_WORLD, type World } from "./storage";
 import {
   CENTRE, CLOSED_FLOWER, FLOWER_SIZE, OPEN_FLOWER, RING_GRID, TICK_R, flowerAt, layoutRing, pointAt, type Placed,
 } from "./ring";
 import { angleOf, clockIn, copyLine, homeZone, hoverLine, minuteOfDay, nextChange, openAt, pickedMoment, words, zoneCity, zoneForCity, type Person } from "./zones";
 
-const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
-const currentTheme = (): Theme => (darkQuery.matches ? "dark" : "light");
+const currentTheme = (): Theme => "light"; // there is only one set of colours now
 const CELL = 5; // css pixels per square
 
 function paintRing(canvas: HTMLCanvasElement, items: Placed[], nowMs: number, shownMs: number, picked: boolean, home: string, theme: Theme, hovered: number | null) {
@@ -27,22 +26,13 @@ function paintRing(canvas: HTMLCanvasElement, items: Placed[], nowMs: number, sh
   const ctx = canvas.getContext("2d")!;
   ctx.imageSmoothingEnabled = false;
   const palette = PALETTES[theme];
-  const line = Math.max(1, Math.round(cell / 8));
 
-  // one square, with its cross-stitch lines
+  // one square
   const square = (gx: number, gy: number, colour: string) => {
     const px = Math.round(gx) * cell;
     const py = Math.round(gy) * cell;
     ctx.fillStyle = colour;
     ctx.fillRect(px, py, cell, cell);
-    if (cell >= 4) {
-      ctx.fillStyle = STITCH_EDGE;
-      ctx.fillRect(px, py, cell - line, line);
-      ctx.fillRect(px, py, line, cell - line);
-      ctx.fillStyle = STITCH_LINE[theme];
-      ctx.fillRect(px + cell - line, py, line, cell);
-      ctx.fillRect(px, py + cell - line, cell, line);
-    }
   };
   const block = (cx: number, cy: number, size: number, colour: string) => {
     const x0 = Math.round(cx - size / 2);
@@ -50,12 +40,9 @@ function paintRing(canvas: HTMLCanvasElement, items: Placed[], nowMs: number, sh
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) square(x0 + x, y0 + y, colour);
   };
 
-  // faint stitch grid behind the ring, so it reads as a chart
-  ctx.fillStyle = GRID_LINE[theme];
-  for (let i = 0; i <= RING_GRID; i += 8) {
-    ctx.fillRect(i * cell, 0, line, RING_GRID * cell);
-    ctx.fillRect(0, i * cell, RING_GRID * cell, line);
-  }
+  // a lattice of tiny navy dots behind the ring, one every 8 squares, so it reads as a chart
+  ctx.fillStyle = palette.N;
+  for (let gy = 0; gy <= RING_GRID; gy += 8) for (let gx = 0; gx <= RING_GRID; gx += 8) ctx.fillRect(gx * cell, gy * cell, cell, cell);
 
   // working-hours arcs, one ring each, in each person's colour
   for (const it of items) {
@@ -101,7 +88,7 @@ function paintRing(canvas: HTMLCanvasElement, items: Placed[], nowMs: number, sh
 }
 
 export default function FlowerClock() {
-  const [theme, setTheme] = useState<Theme>(currentTheme());
+  const theme: Theme = currentTheme();
   const [world, setWorld] = useState<World>(EMPTY_WORLD);
   const [homeName, setHomeName] = useState("");
   const [now, setNow] = useState(Date.now());
@@ -111,11 +98,6 @@ export default function FlowerClock() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const home = useMemo(homeZone, []);
 
-  useEffect(() => {
-    const onTheme = () => setTheme(currentTheme());
-    darkQuery.addEventListener("change", onTheme);
-    return () => darkQuery.removeEventListener("change", onTheme);
-  }, []);
 
   useEffect(() => {
     const read = () => {
@@ -180,7 +162,7 @@ export default function FlowerClock() {
   };
 
   return (
-    <main className={`fc ${theme}`}>
+    <main className="fc">
       <h1>Flower clock</h1>
       <p className="fc-quiet">
         Noon is at the top. The hours are your time: {label}, {words(minuteOfDay(now, home))} now.

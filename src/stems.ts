@@ -9,7 +9,6 @@
 
 import { flowerForHour, type FlowerId } from "./flowers";
 import { petalShades, type FeelingId } from "./feelings";
-import type { Theme } from "./pixel";
 import { SEASONS, type Season } from "./seasons";
 
 // ------------------------------------------------------------ what the notes file sends
@@ -98,8 +97,8 @@ export function seasonIndex(season: Season): number {
 
 // The colours a head is painted with. A feeling chip recolours the petals (rim deep, body middle),
 // as it does for the flower in the note box; the centre keeps its own colour.
-export function headColours(look: Look, feeling: FeelingId | null, theme: Theme): Colours {
-  const shades = petalShades(feeling, theme);
+export function headColours(look: Look, feeling: FeelingId | null): Colours {
+  const shades = petalShades(feeling);
   if (!shades) return look.colours;
   return { r: shades.D, b: shades.S, c: look.colours.c };
 }

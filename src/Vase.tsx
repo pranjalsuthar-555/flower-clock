@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { PALETTES, STITCH_EDGE, STITCH_LINE, type Theme } from "./pixel";
+import { BAYER4, PALETTES, resolveColour, type Theme } from "./pixel";
 import { dayKey } from "./day";
 import { glowPalette, glowStrength, sunsetFor } from "./sun";
 import { DEFAULT_PROFILE } from "./profile";
@@ -34,8 +34,7 @@ import {
 } from "./vaseShape";
 import { buildScene, type Scene } from "./vaseScene";
 
-const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
-const currentTheme = (): Theme => (darkQuery.matches ? "dark" : "light");
+const currentTheme = (): Theme => "light"; // there is only one set of colours now
 
 interface Held {
   id: string;
@@ -45,7 +44,7 @@ interface Held {
   dy: number;
 }
 
-// Paint a scene on the canvas: whole device pixels per square, a stitch on every square, no smoothing.
+// Paint a scene on the canvas: whole device pixels per square, no smoothing.
 function paintScene(canvas: HTMLCanvasElement, scene: Scene, theme: Theme, glow: number) {
   const ratio = window.devicePixelRatio || 1;
   const cell = Math.max(2, Math.floor(VASE_CELL_CSS_PX * ratio));
@@ -61,33 +60,26 @@ function paintScene(canvas: HTMLCanvasElement, scene: Scene, theme: Theme, glow:
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, width, height);
   const palette = glowPalette(PALETTES[theme], glow);
-  const colour = (c: string) => (c.startsWith("#") ? c : palette[c]);
-  const line = Math.max(1, Math.round(ratio));
+  const colour = (c: string, x: number, y: number) => resolveColour(c.startsWith("#") ? c : palette[c], x, y);
 
   const stitched = (layer: string[]) => {
     for (let y = 0; y < VASE_H; y++) {
       for (let x = 0; x < VASE_W; x++) {
         const c = layer[y * VASE_W + x];
         if (c === ".") continue;
-        ctx.fillStyle = colour(c);
+        ctx.fillStyle = colour(c, x, y);
         ctx.fillRect(x * cell, y * cell, cell, cell);
-        ctx.fillStyle = STITCH_EDGE;
-        ctx.fillRect(x * cell, y * cell, cell - line, line);
-        ctx.fillRect(x * cell, y * cell, line, cell - line);
-        ctx.fillStyle = STITCH_LINE[theme];
-        ctx.fillRect(x * cell + cell - line, y * cell, line, cell);
-        ctx.fillRect(x * cell, y * cell + cell - line, cell, line);
       }
     }
   };
 
   stitched(scene.back);
   for (const o of scene.overlay) {
-    ctx.globalAlpha = o.a;
-    ctx.fillStyle = colour(o.c);
+    // soft light and guides are dots, not see-through colour: the square shows on as many of every 16 as its strength
+    if (BAYER4[o.y % 4][o.x % 4] >= o.a * 16) continue;
+    ctx.fillStyle = colour(o.c, o.x, o.y);
     ctx.fillRect(o.x * cell, o.y * cell, cell, cell);
   }
-  ctx.globalAlpha = 1;
   stitched(scene.front);
 }
 
@@ -99,7 +91,7 @@ export default function Vase() {
   const [placed, setPlaced] = useState<Record<string, Placed>>({});
   const [held, setHeld] = useState<Held | null>(null);
   const [city, setCity] = useState(DEFAULT_PROFILE.city);
-  const [theme, setTheme] = useState<Theme>(currentTheme());
+  const theme: Theme = currentTheme();
   const [now, setNow] = useState(new Date());
   const [loaded, setLoaded] = useState(false);
   const holding = useRef(false);
@@ -132,12 +124,9 @@ export default function Vase() {
       if (!holding.current) loadStems(); // a meeting may have ended while the vase is open
     }, 20_000);
     const tick = window.setInterval(() => setNow(new Date()), 250);
-    const onTheme = () => setTheme(currentTheme());
-    darkQuery.addEventListener("change", onTheme);
     return () => {
       window.clearInterval(more);
       window.clearInterval(tick);
-      darkQuery.removeEventListener("change", onTheme);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -241,9 +230,8 @@ export default function Vase() {
   const cue = breath.phase === "in" ? "breathe in" : "breathe out";
 
   return (
-    <div className={`vase ${theme}`}>
+    <div className="vase">
       <div className="vase-head">
-        <span className="vase-ja">{season.shownAs ?? season.ja}</span>
         <span className="vase-en">{season.en}</span>
       </div>
 

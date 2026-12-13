@@ -1,41 +1,16 @@
 /*
-  fonts.css: the only fonts this app uses. They all live in the "fonts" folder of
-  this project. No web fonts, and no system fonts: every rule below names one of
-  these files and nothing else.
+  fonts.css: the only two fonts this app uses. Both live in the "fonts" folder of this project.
+  No web fonts, and no system fonts.
 
-  Each font has a job. To change who does what, change the four lines under
-  ":root" and nothing else.
+    Mono Biletik  the pixel font: titles, buttons, times, numbers and amounts
+                  (free licence: fine inside an app, but the font files must not be handed out on their own)
+    Limkin Pixel  the easy-to-read font: every sentence (SIL Open Font Licence: keep fonts/limkin/OFL.txt with the app)
 
-    heading     Limkin Pixel  big titles, in its heavier weight
-    subheading  Kospix        buttons and small titles (demo version, see fonts/kospix)
-    body        Limkin Pixel  sentences and messages, like "Please sign in again"
-    (Pixelcastle is still loaded below but no job uses it now. It has no digits or
-     punctuation except , and !  so it only suits short, letters-only words.)
-    label       Mono Biletik  times, numbers and small captions, where letters should line up
-    japanese    Misaki Gothic the Japanese line on the evening card ONLY. None of the four fonts
-                above has Japanese characters, so this free pixel font (see fonts/misaki) fills
-                that one gap. It is built on an 8 pixel grid, so it is used at 16 or 24 pixels.
+  Limkin has no euro, pound or yen sign, so a sentence falls back to Mono Biletik for those. No font here has the
+  rupee sign, so rupees are written as the code "INR" (see money.ts).
+
+  To change who does what, change the lines under ":root" and nothing else.
 */
-
-@font-face {
-  font-family: "Pixelcastle";
-  src: url("../fonts/pixelcastle/Pixelcastle-Regular.woff2") format("woff2");
-  font-display: block;
-}
-
-@font-face {
-  font-family: "Kospix";
-  src: url("../fonts/kospix/Kospix-Demo.otf") format("opentype");
-  font-style: normal;
-  font-display: block;
-}
-
-@font-face {
-  font-family: "Kospix";
-  src: url("../fonts/kospix/Kospix-DemoItalic.otf") format("opentype");
-  font-style: italic;
-  font-display: block;
-}
 
 @font-face {
   font-family: "Limkin Pixel";
@@ -59,23 +34,16 @@
 }
 
 @font-face {
-  font-family: "Misaki Gothic";
-  src: url("../fonts/misaki/misaki_gothic.ttf") format("truetype");
-  font-display: block;
-}
-
-@font-face {
   font-family: "Mono Biletik";
   src: url("../fonts/monobiletik/Mono_Biletik-Regular_1_0.woff2") format("woff2");
   font-display: block;
 }
 
 :root {
-  --font-heading: "Limkin Pixel";
-  --font-subheading: "Kospix";
-  --font-body: "Limkin Pixel";
+  --font-heading: "Mono Biletik";
+  --font-subheading: "Mono Biletik";
+  --font-body: "Limkin Pixel", "Mono Biletik";
   --font-label: "Mono Biletik";
-  --font-japanese: "Misaki Gothic";
 }
 
 /* Pixel fonts stay sharp only when the browser does not smooth them. */
@@ -83,4 +51,12 @@ body {
   font-family: var(--font-body);
   text-rendering: optimizeSpeed;
   -webkit-font-smoothing: none;
+}
+
+/* Form fields, dropdowns and buttons would otherwise fall back to a system font: make them use ours. */
+input,
+select,
+textarea,
+button {
+  font-family: inherit;
 }

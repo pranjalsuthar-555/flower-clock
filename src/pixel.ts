@@ -11,55 +11,61 @@ export const FRAME_COUNT = 6; // frame 0 = closed bud, last frame = fully open
 export type Chart = string[][];
 
 // ---------------------------------------------------------------- colours
-// The 11 colours of the chart, in two sets: one for light desktops, one for dark.
-// Each letter keeps its job in both sets (P = petal rim, N = water line, ...),
-// so the drawing never changes, only the colours do.
-export type Theme = "light" | "dark";
+// The 7 colours of Kenzan, and nothing else (the same names are in src/colours.css).
+export const COLOUR = {
+  cobalt: "#2b59c3",
+  white: "#ffffff",
+  cream: "#f6f1e7",
+  sakura: "#f4b6c8",
+  hot: "#e8559a",
+  navy: "#1b2140", // text and outlines
+  leaf: "#4f8b4c", // leaves and stems only
+} as const;
+
+// Each letter of a chart is one of the 7 colours. (The old drawings used more shades: pale pink and cream are
+// both cream now, deep pink and orange are both hot pink, and deep red, brown and navy are all navy. The flowers
+// get their own redrawn pictures one by one, and then these old letters go away.)
+// There is only a light set: the dark-mode set is gone.
+export type Theme = "light";
 
 export const PALETTES: Record<Theme, Record<string, string>> = {
   light: {
-    P: "#fbe3ea", // pale sakura pink
-    S: "#f4b0c4", // sakura pink
-    D: "#dc6b93", // deep pink
-    R: "#a52a48", // deep red
-    N: "#1f2f5c", // navy
-    B: "#a5d0ee", // soft sky blue
-    W: "#ffffff", // white
-    C: "#f8ecc6", // cream
-    T: "#7b5538", // branch brown
-    G: "#4f8b4c", // leaf green
-    O: "#f08c3a", // warm orange (Iceland poppy, orange day lily)
-  },
-  // Night garden: petals stay soft, and only the small details glow in neon.
-  dark: {
-    P: "#ffc4e1", // petal rim, soft neon sakura
-    S: "#ff8fc2", // blush at the petal base
-    D: "#ff4fa6", // hot pink
-    R: "#ff1f8e", // neon magenta
-    N: "#2fe3ff", // electric cyan water line
-    B: "#2a8fd6", // ripples, a deeper cyan-blue
-    W: "#fff8fc", // moon white
-    C: "#fff09a", // glowing yellow
-    T: "#c98b5a", // lighter branch brown, so it shows on dark
-    G: "#2fbf72", // bright night green
-    O: "#ffa43a", // glowing amber orange
+    P: COLOUR.cream, //   petal rim
+    S: COLOUR.sakura, //  sakura pink
+    D: COLOUR.hot, //     hot pink
+    R: COLOUR.navy, //    flower centres
+    N: COLOUR.navy, //    outlines, the water line
+    B: COLOUR.cobalt, //  water
+    W: COLOUR.white, //   white
+    C: COLOUR.cream, //   cream
+    T: COLOUR.navy, //    earth and branches
+    G: COLOUR.leaf, //    leaves
+    O: COLOUR.hot, //     poppy and day lily
   },
 };
 
-// The faint cross-stitch line between squares, one colour per theme.
-export const GRID_LINE: Record<Theme, string> = {
-  light: "rgba(31, 47, 92, 0.22)",
-  dark: "rgba(6, 8, 24, 0.45)",
-};
+// ---------------------------------------------------------------- dots
+// Light and feeling are never new colours: they are square dots of one palette colour over another, in the Bayer
+// 4 by 4 pattern. A "dotted colour" is written "base|dot|level": the dot colour shows on `level` of every 16
+// squares, the base colour on the rest.
+export const BAYER4 = [
+  [0, 8, 2, 10],
+  [12, 4, 14, 6],
+  [3, 11, 1, 9],
+  [15, 7, 13, 5],
+];
 
-// On the desktop flower the stitch lines are bolder, so each square reads as one stitch
-// (like a cross-stitch chart seen up close): a dark gap on the right and bottom, and a
-// pale edge on the top and left. The pressed card keeps the faint GRID_LINE above.
-export const STITCH_LINE: Record<Theme, string> = {
-  light: "rgba(31, 47, 92, 0.5)",
-  dark: "rgba(6, 8, 24, 0.7)",
-};
-export const STITCH_EDGE = "rgba(255, 255, 255, 0.3)";
+export const dotted = (base: string, dot: string, level: number) => `${base}|${dot}|${Math.round(Math.max(0, Math.min(16, level)))}`;
+
+// The real colour of square (x, y) for a plain or dotted colour.
+export function resolveColour(spec: string, x: number, y: number): string {
+  if (!spec.includes("|")) return spec;
+  const [base, dot, level] = spec.split("|");
+  return BAYER4[((y % 4) + 4) % 4][((x % 4) + 4) % 4] < Number(level) ? dot : base;
+}
+
+// A dotted colour, as one flat colour (the dot colour), for tiny swatches in the text.
+export const dotColour = (spec: string) => (spec.includes("|") ? spec.split("|")[1] : spec);
 
 // ---------------------------------------------------------------- drawing
 export function emptyChart(): Chart {

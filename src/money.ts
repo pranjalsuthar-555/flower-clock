@@ -102,14 +102,17 @@ export function convert(value: number, from: string, to: string, r: Pick<Rates, 
   return (value / a) * b;
 }
 
+// Our two fonts have no rupee or won sign, so those two are written as their codes ("INR 80,000").
+const WRITE_AS_CODE = ["INR", "KRW"];
+
 export function format(value: number, currency: string): string {
   try {
     return new Intl.NumberFormat("en", {
       style: "currency",
       currency,
-      currencyDisplay: "narrowSymbol",
+      currencyDisplay: WRITE_AS_CODE.includes(currency) ? "code" : "narrowSymbol",
       maximumFractionDigits: Math.abs(value) >= 100 ? 0 : 2,
-    }).format(value);
+    }).format(value).replace(/\u00a0/g, " ");
   } catch {
     return `${Math.round(value)} ${currency}`;
   }

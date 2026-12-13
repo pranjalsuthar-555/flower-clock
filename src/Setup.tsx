@@ -2,14 +2,12 @@
 // Google accounts and choose which of their calendars count as meetings. It opens by itself the first time, and any
 // time from the tray menu ("Settings").
 //
-// Fonts: heading = Pixelcastle, subheading and buttons = Kospix, body = Limkin Pixel,
-// emails = Mono Biletik (all set in fonts.css and setup.css).
+// Fonts: titles, buttons and times = Mono Biletik, sentences = Limkin Pixel (set in fonts.css).
 
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { GRID, PALETTES, type Chart, type Theme } from "./pixel";
-import { FLOWERS } from "./flowers";
+import { loadSprites, spriteGrid } from "./sprites";
 import YourDay from "./YourDay";
 import WorkWith from "./WorkWith";
 import "./setup.css";
@@ -27,37 +25,23 @@ interface CalendarRow {
   selected: boolean;
 }
 
-// Follow Windows light/dark, like the flower does.
-function useTheme(): Theme {
-  const query = window.matchMedia("(prefers-color-scheme: dark)");
-  const [dark, setDark] = useState(query.matches);
-  useEffect(() => {
-    const onChange = () => setDark(query.matches);
-    query.addEventListener("change", onChange);
-    return () => query.removeEventListener("change", onChange);
-  }, [query]);
-  return dark ? "dark" : "light";
-}
-
-// The small pixel lily at the top of the window.
-function LilyMark({ theme }: { theme: Theme }) {
+// The pixel lily at the top of the window: the fully open picture, one square per square of its grid.
+function LilyMark() {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const el = canvas.current;
-    if (!el) return;
-    const cell = 3;
-    el.width = el.height = GRID * cell;
-    const ctx = el.getContext("2d")!;
-    ctx.imageSmoothingEnabled = false;
-    const chart: Chart = FLOWERS.lily.frames[FLOWERS.lily.frames.length - 1];
-    chart.forEach((row, y) =>
-      row.forEach((letter, x) => {
-        if (letter === ".") return;
-        ctx.fillStyle = PALETTES[theme][letter];
-        ctx.fillRect(x * cell, y * cell, cell, cell);
-      })
-    );
-  }, [theme]);
+    loadSprites("medium", 1).then(() => {
+      const el = canvas.current;
+      const grid = spriteGrid("lily", 6, "medium", 1);
+      if (!el || !grid) return;
+      const ratio = window.devicePixelRatio || 1;
+      const cell = Math.max(1, Math.floor(ratio)); // whole device pixels per square
+      el.width = el.height = grid.width * cell;
+      el.style.width = el.style.height = `${(grid.width * cell) / ratio}px`;
+      const ctx = el.getContext("2d")!;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(grid, 0, 0, el.width, el.height);
+    });
+  }, []);
   return <canvas ref={canvas} className="lily-mark" aria-hidden="true" />;
 }
 
@@ -135,7 +119,6 @@ function AccountCard({ account, onChanged }: { account: Account; onChanged: () =
 }
 
 export default function Setup() {
-  const theme = useTheme();
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [waiting, setWaiting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -165,9 +148,9 @@ export default function Setup() {
   const first = accounts !== null && accounts.length === 0;
 
   return (
-    <main className="setup" data-theme={theme}>
+    <main className="setup">
       <header className="masthead">
-        <LilyMark theme={theme} />
+        <LilyMark />
         <div>
           <h1>Flower Clock</h1>
           <p className="tagline">A flower that follows your meetings.</p>

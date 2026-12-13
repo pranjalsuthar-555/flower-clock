@@ -35,19 +35,11 @@ canvas {
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.3;
-  color: #1f2f5c;
-  background: #fbe3ea;
-  border: 3px solid #1f2f5c;
+  color: var(--navy);
+  background: var(--cream);
+  border: 3px solid var(--navy);
   border-radius: 0;
   cursor: pointer;
-}
-
-@media (prefers-color-scheme: dark) {
-  .notice {
-    color: #fff8fc;
-    background: #1b1e30;
-    border-color: #2fe3ff;
-  }
 }
 
 /* ---------------------------------------------------------------- the evening card */
@@ -65,9 +57,9 @@ canvas {
   box-sizing: border-box;
   max-height: 262px;
   padding: 14px;
-  color: #1f2f5c;
-  background: #fbe3ea;
-  border: 3px solid #1f2f5c;
+  color: var(--navy);
+  background: var(--cream);
+  border: 3px solid var(--navy);
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.3;
@@ -102,15 +94,15 @@ canvas {
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.25;
-  color: #1f2f5c;
-  background: #ffffff;
-  border: 2px solid #1f2f5c;
+  color: var(--navy);
+  background: var(--white);
+  border: 2px solid var(--navy);
   border-radius: 0;
   resize: none;
 }
 
 .evening textarea:focus {
-  outline: 2px solid #dc6b93;
+  outline: 2px solid var(--hot);
   outline-offset: 0;
 }
 
@@ -126,9 +118,9 @@ canvas {
   padding: 5px 12px;
   font-family: var(--font-body);
   font-size: 16px;
-  color: #fbe3ea;
-  background: #1f2f5c;
-  border: 2px solid #1f2f5c;
+  color: var(--cream);
+  background: var(--navy);
+  border: 2px solid var(--navy);
   border-radius: 0;
   cursor: pointer;
 }
@@ -137,35 +129,11 @@ canvas {
   padding: 0;
   font-family: var(--font-label);
   font-size: 13px;
-  color: #1f2f5c;
+  color: var(--navy);
   background: none;
   border: 0;
   text-decoration: underline;
   cursor: pointer;
-}
-
-@media (prefers-color-scheme: dark) {
-  .evening {
-    color: #fff8fc;
-    background: #1b1e30;
-    border-color: #2fe3ff;
-  }
-  .evening textarea {
-    color: #fff8fc;
-    background: #0e1020;
-    border-color: #2fe3ff;
-  }
-  .evening textarea:focus {
-    outline-color: #ff4fa6;
-  }
-  .evening-button {
-    color: #1b1e30;
-    background: #2fe3ff;
-    border-color: #2fe3ff;
-  }
-  .evening-link {
-    color: #ffc4e1;
-  }
 }
 
 .evening-saved {
@@ -186,18 +154,10 @@ canvas {
   font-family: var(--font-label);
   font-size: 13px;
   line-height: 1.2;
-  color: #1f2f5c;
-  background: #fbe3ea;
-  border: 2px solid #1f2f5c;
+  color: var(--navy);
+  background: var(--cream);
+  border: 2px solid var(--navy);
   white-space: nowrap;
-}
-
-@media (prefers-color-scheme: dark) {
-  .bud-label {
-    color: #fff8fc;
-    background: #1b1e30;
-    border-color: #2fe3ff;
-  }
 }
 
 /* ---------------------------------------------------------------- the note box after a meeting */
@@ -227,16 +187,16 @@ canvas {
   padding: 4px 9px;
   font-family: var(--font-label);
   font-size: 13px;
-  color: #1f2f5c;
-  background: #ffffff;
-  border: 2px solid #1f2f5c;
+  color: var(--navy);
+  background: var(--white);
+  border: 2px solid var(--navy);
   border-radius: 0;
   cursor: pointer;
 }
 
 .chip-on {
-  color: #fbe3ea;
-  background: #1f2f5c;
+  color: var(--cream);
+  background: var(--navy);
 }
 
 .chip:disabled {
@@ -256,23 +216,8 @@ canvas {
 .note-drawer {
   font-family: var(--font-label);
   font-size: 12px;
-  color: #a52a48;
+  color: var(--navy);
   text-transform: uppercase;
-}
-
-@media (prefers-color-scheme: dark) {
-  .chip {
-    color: #fff8fc;
-    background: #0e1020;
-    border-color: #2fe3ff;
-  }
-  .chip-on {
-    color: #1b1e30;
-    background: #2fe3ff;
-  }
-  .note-drawer {
-    color: #ff8fc2;
-  }
 }
 
 /* ---------------------------------------------------------------- the vase window */
@@ -286,16 +231,11 @@ canvas {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  color: #1f2f5c;
-  background: #fbe3ea;
+  color: var(--navy);
+  background: var(--cream);
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.25;
-}
-
-.vase.dark {
-  color: #fff8fc;
-  background: #1b1e30;
 }
 
 .vase-head {
@@ -305,26 +245,17 @@ canvas {
   align-self: flex-start;
 }
 
-.vase-ja {
-  font-family: var(--font-japanese);
-  font-size: 16px;
-}
 
 .vase-en {
   font-family: var(--font-label);
   font-size: 13px;
-  opacity: 0.8;
 }
 
 .vase-canvas {
   display: block;
   flex: none;
-  border: 3px solid #1f2f5c;
+  border: 3px solid var(--navy);
   image-rendering: pixelated;
-}
-
-.vase.dark .vase-canvas {
-  border-color: #2fe3ff;
 }
 
 .vase-cue {
@@ -348,7 +279,6 @@ canvas {
 }
 
 .vase-guide {
-  opacity: 0.6;
 }
 
 .vase-guide-on {
@@ -357,11 +287,7 @@ canvas {
 
 .vase-guide b {
   font-weight: normal;
-  color: #a52a48;
-}
-
-.vase.dark .vase-guide b {
-  color: #ff8fc2;
+  color: var(--navy);
 }
 
 .vase-hint {
@@ -382,18 +308,7 @@ canvas {
   margin-left: auto;
   font-family: var(--font-label);
   font-size: 11px;
-  opacity: 0.7;
   text-align: right;
-}
-
-.vase.dark .evening-button {
-  color: #1b1e30;
-  background: #2fe3ff;
-  border-color: #2fe3ff;
-}
-
-.vase.dark .evening-link {
-  color: #ffc4e1;
 }
 
 .vase-row .evening-link {
@@ -413,9 +328,9 @@ canvas {
   box-sizing: border-box;
   padding: 5px 7px;
   text-align: left;
-  color: #1f2f5c;
-  background: #fbe3ea;
-  border: 2px solid #1f2f5c;
+  color: var(--navy);
+  background: var(--cream);
+  border: 2px solid var(--navy);
   border-radius: 0;
   cursor: pointer;
 }
@@ -423,7 +338,7 @@ canvas {
 .last-time-title {
   font-family: var(--font-label);
   font-size: 11px;
-  color: #a52a48;
+  color: var(--navy);
 }
 
 .last-time-line {
@@ -436,17 +351,6 @@ canvas {
   line-height: 1.2;
 }
 
-@media (prefers-color-scheme: dark) {
-  .last-time {
-    color: #fff8fc;
-    background: #1b1e30;
-    border-color: #2fe3ff;
-  }
-  .last-time-title {
-    color: #ff8fc2;
-  }
-}
-
 /* ---------------------------------------------------------------- the herbarium window */
 /* A normal window. Paper pages on a pale pink table. (The look is a first draft: the structure is what matters.) */
 .herb {
@@ -455,27 +359,18 @@ canvas {
   height: 100%;
   display: flex;
   flex-direction: column;
-  color: #1f2f5c;
-  background: #fbe3ea;
+  color: var(--navy);
+  background: var(--cream);
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.3;
   user-select: text;
 }
 
-.herb.dark {
-  color: #fff8fc;
-  background: #1b1e30;
-}
-
 .herb-top {
   flex: none;
   padding: 12px 16px 10px;
-  border-bottom: 3px solid #1f2f5c;
-}
-
-.herb.dark .herb-top {
-  border-color: #2fe3ff;
+  border-bottom: 3px solid var(--navy);
 }
 
 .herb h1 {
@@ -497,21 +392,15 @@ canvas {
   padding: 6px 8px;
   font-family: var(--font-body);
   font-size: 16px;
-  color: #1f2f5c;
-  background: #ffffff;
-  border: 2px solid #1f2f5c;
+  color: var(--navy);
+  background: var(--white);
+  border: 2px solid var(--navy);
   border-radius: 0;
 }
 
 .herb-search input:focus {
-  outline: 2px solid #dc6b93;
+  outline: 2px solid var(--hot);
   outline-offset: 0;
-}
-
-.herb.dark .herb-search input {
-  color: #fff8fc;
-  background: #0e1020;
-  border-color: #2fe3ff;
 }
 
 .herb-list {
@@ -526,16 +415,9 @@ canvas {
 .herb-page,
 .herb-hit {
   padding: 14px 16px;
-  color: #1f2f5c;
-  background: #f8ecc6;
-  border: 3px solid #1f2f5c;
-}
-
-.herb.dark .herb-page,
-.herb.dark .herb-hit {
-  color: #fff8fc;
-  background: #141728;
-  border-color: #2fe3ff;
+  color: var(--navy);
+  background: var(--cream);
+  border: 3px solid var(--navy);
 }
 
 .herb-page-head h2,
@@ -550,10 +432,6 @@ canvas {
   margin: 2px 0 0;
 }
 
-.herb-ja {
-  font-family: var(--font-japanese);
-  font-size: 16px;
-}
 
 .herb-en,
 .herb-time,
@@ -564,17 +442,12 @@ canvas {
 }
 
 .herb-quiet {
-  opacity: 0.75;
   margin: 2px 0;
 }
 
 .herb-drawer {
-  color: #a52a48;
+  color: var(--navy);
   text-transform: uppercase;
-}
-
-.herb.dark .herb-drawer {
-  color: #ff8fc2;
 }
 
 /* the arrangement sits off to one side, with plenty of empty paper (ma) */
@@ -619,12 +492,8 @@ canvas {
   flex: none;
   width: 10px;
   height: 10px;
-  border: 2px solid #1f2f5c;
+  border: 2px solid var(--navy);
   box-sizing: border-box;
-}
-
-.herb.dark .herb-dot {
-  border-color: #2fe3ff;
 }
 
 .herb-line {
@@ -666,7 +535,6 @@ canvas {
 .home-money {
   font-family: var(--font-label);
   font-size: 0.7em;
-  opacity: 0.85;
   white-space: nowrap;
 }
 
@@ -678,17 +546,12 @@ canvas {
   height: 100%;
   padding: 14px 18px 20px;
   overflow-y: auto;
-  color: #1f2f5c;
-  background: #fbe3ea;
+  color: var(--navy);
+  background: var(--cream);
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.3;
   user-select: text;
-}
-
-.fc.dark {
-  color: #fff8fc;
-  background: #1b1e30;
 }
 
 .fc h1 {
@@ -702,7 +565,6 @@ canvas {
   margin: 4px 0;
   font-family: var(--font-label);
   font-size: 13px;
-  opacity: 0.85;
 }
 
 .fc-ring {
@@ -738,24 +600,16 @@ canvas {
   padding: 6px 8px;
   font-family: var(--font-body);
   font-size: 16px;
-  color: #1f2f5c;
-  background: #ffffff;
-  border: 2px solid #1f2f5c;
+  color: var(--navy);
+  background: var(--white);
+  border: 2px solid var(--navy);
   border-radius: 0;
-}
-
-.fc.dark input,
-.fc.dark select {
-  color: #fff8fc;
-  background: #0e1020;
-  border-color: #2fe3ff;
-  color-scheme: dark;
 }
 
 .fc input:focus-visible,
 .fc select:focus-visible,
 .fc-button:focus-visible {
-  outline: 2px solid #dc6b93;
+  outline: 2px solid var(--hot);
   outline-offset: 0;
 }
 
@@ -763,22 +617,18 @@ canvas {
   padding: 6px 12px;
   font-family: var(--font-subheading);
   font-size: 16px;
-  color: #ffffff;
-  background: #1f2f5c;
-  border: 2px solid #1f2f5c;
+  color: var(--white);
+  background: var(--navy);
+  border: 2px solid var(--navy);
   border-radius: 0;
   cursor: pointer;
 }
 
 .fc-button:disabled {
-  opacity: 0.45;
+  background: var(--sakura);
+  border-style: dotted;
   cursor: default;
-}
-
-.fc.dark .fc-button {
-  color: #0e1020;
-  background: #2fe3ff;
-  border-color: #2fe3ff;
+  cursor: default;
 }
 
 .fc-people {
@@ -793,11 +643,7 @@ canvas {
   align-items: baseline;
   gap: 4px 10px;
   padding: 8px 0;
-  border-top: 2px solid rgba(31, 47, 92, 0.25);
-}
-
-.fc.dark .fc-people li {
-  border-top-color: rgba(47, 227, 255, 0.3);
+  border-top: 2px dotted var(--navy);
 }
 
 .fc-when {
@@ -811,7 +657,7 @@ canvas {
 /* a closed flower: its words go quiet and the word "closed" is shown */
 .fc-closed .fc-who,
 .fc-closed .fc-time {
-  opacity: 0.55;
+  text-decoration: line-through;
 }
 
 .fc-state {
@@ -823,25 +669,21 @@ canvas {
 
 .fc-closed .fc-state {
   font-weight: 700;
-  color: #a52a48;
-}
-
-.fc.dark .fc-closed .fc-state {
-  color: #ff4fa6;
+  color: var(--navy);
 }
 
 .fc-swatch {
   width: 12px;
   height: 12px;
   align-self: center;
-  background: #dc6b93;
+  background: var(--hot);
 }
 
-.fc-swatch.c-D { background: #dc6b93; }
-.fc-swatch.c-O { background: #f08c3a; }
-.fc-swatch.c-B { background: #a5d0ee; }
-.fc-swatch.c-G { background: #4f8b4c; }
-.fc-swatch.c-R { background: #a52a48; }
+.fc-swatch.c-D { background: var(--hot); }
+.fc-swatch.c-O { background: var(--hot); }
+.fc-swatch.c-B { background: var(--cobalt); }
+.fc-swatch.c-G { background: var(--leaf); }
+.fc-swatch.c-R { background: var(--navy); }
 
 .fc-empty {
   text-align: center;

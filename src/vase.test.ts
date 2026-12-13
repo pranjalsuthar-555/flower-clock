@@ -44,7 +44,8 @@ import {
   type Placed,
 } from "./vaseShape";
 import { buildScene } from "./vaseScene";
-import { PALETTES, type Theme } from "./pixel";
+import { petalShades } from "./feelings";
+import { BAYER4, PALETTES, resolveColour, type Theme } from "./pixel";
 import { glowPalette } from "./sun";
 import { SEASONS, seasonFor } from "./seasons";
 
@@ -89,11 +90,11 @@ describe("stems", () => {
   });
 
   it("keeps a feeling's petal colours for the head, and the flower's own centre", () => {
-    const shades = headColours(meetingLook(15), "calm", "light");
-    expect(shades.r).toBe("#5b9fd0");
-    expect(shades.b).toBe("#a5d0ee");
+    const shades = headColours(meetingLook(15), "calm");
+    expect(shades.r).toBe(petalShades("calm")!.D); // deep tips and middle body, as dotted colours of our 7
+    expect(shades.b).toBe(petalShades("calm")!.S);
     expect(shades.c).toBe("C");
-    expect(headColours(meetingLook(15), null, "light")).toEqual(meetingLook(15).colours);
+    expect(headColours(meetingLook(15), null)).toEqual(meetingLook(15).colours);
   });
 });
 
@@ -254,7 +255,7 @@ describe("the picture", () => {
 
   it("only uses colours from the palette, or a feeling's petal colour", () => {
     const scene = buildScene({ ...base, placed: { "1": plant(32, 8, []), "2": plant(51, 20, [3]) }, breath: 3 });
-    const ok = (c: string) => c === "." || PALETTES.light[c] !== undefined || /^#[0-9a-f]{6}$/.test(c);
+    const ok = (c: string) => c === "." || PALETTES.light[c] !== undefined || /^#[0-9a-f]{6}(\|#[0-9a-f]{6}\|\d+)?$/.test(c);
     for (const c of [...scene.back, ...scene.front]) expect(ok(c)).toBe(true);
     for (const o of scene.overlay) expect(PALETTES.light[o.c]).toBeDefined();
   });
@@ -354,7 +355,7 @@ describe.skipIf(!process.env.VASE_PREVIEW)("preview", () => {
       const H = VASE_H * CELL;
       const rgba = new Uint8Array(W * H * 4);
       const paint = (x: number, y: number, c: string, a = 1) => {
-        const [r, g, b] = hex(c.startsWith("#") ? c : palette[c]);
+        const [r, g, b] = hex(resolveColour(c.startsWith("#") ? c : palette[c], x, y));
         for (let dy = 0; dy < CELL; dy++) {
           for (let dx = 0; dx < CELL; dx++) {
             const edge = dx === CELL - 1 || dy === CELL - 1;
@@ -368,7 +369,7 @@ describe.skipIf(!process.env.VASE_PREVIEW)("preview", () => {
         }
       };
       for (let y = 0; y < VASE_H; y++) for (let x = 0; x < VASE_W; x++) if (scene.back[y * VASE_W + x] !== ".") paint(x, y, scene.back[y * VASE_W + x]);
-      for (const o of scene.overlay) paint(o.x, o.y, o.c, o.a);
+      for (const o of scene.overlay) if (BAYER4[o.y % 4][o.x % 4] < o.a * 16) paint(o.x, o.y, o.c);
       for (let y = 0; y < VASE_H; y++) for (let x = 0; x < VASE_W; x++) if (scene.front[y * VASE_W + x] !== ".") paint(x, y, scene.front[y * VASE_W + x]);
       writeFileSync(`${folder}/${name}.png`, png(W, H, rgba));
     };
@@ -382,7 +383,6 @@ describe.skipIf(!process.env.VASE_PREVIEW)("preview", () => {
     render("2-arranged-noon-winter", "light", "noon", "winter", arranged, 3);
     render("3-sunset-autumn", "light", "sunset", "autumn", arranged, 1);
     render("4-night-summer", "light", "night", "summer", arranged, 2);
-    render("5-dark-mode", "dark", "night", "spring", arranged, 4);
     render("6-holding-one", "light", "noon", "spring", { "1": arranged["1"] }, 2, { id: "2", x: 44, y: 16 });
     expect(true).toBe(true);
   });

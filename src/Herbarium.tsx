@@ -27,20 +27,19 @@ import { paintPressed } from "./pressed";
 import { seasonFor } from "./seasons";
 import { stemsForDay, type HourCount } from "./stems";
 import { loadVaseLog, type VaseLog } from "./storage";
-import type { Theme } from "./pixel";
+import { dotColour, type Theme } from "./pixel";
 import { buildPressed } from "./vaseScene";
 
-const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
-const currentTheme = (): Theme => (darkQuery.matches ? "dark" : "light");
+const currentTheme = (): Theme => "light"; // there is only one set of colours now
 
 const dateText = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
 const shortDate = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
 // The pressed arrangement of one day (the saved one, or a gentle one if that day was never arranged by hand).
-function layerFor(page: DayPage, counts: HourCount[], log: VaseLog, theme: Theme): string[] {
+function layerFor(page: DayPage, counts: HourCount[], log: VaseLog): string[] {
   const stems = stemsForDay(page.notes.map(toRow), counts, seasonFor(page.date));
   const placed = autoArrange(stems, log[page.key] ?? {});
-  return buildPressed(stems.filter((s) => placed[s.id]), placed, theme);
+  return buildPressed(stems.filter((s) => placed[s.id]), placed);
 }
 
 function Pressed({ layer, cell, theme }: { layer: string[]; cell: number; theme: Theme }) {
@@ -51,18 +50,18 @@ function Pressed({ layer, cell, theme }: { layer: string[]; cell: number; theme:
   return <canvas ref={canvas} className="herb-canvas" />;
 }
 
-function Dot({ feeling, theme }: { feeling: string; theme: Theme }) {
-  const shades = petalShades(feeling as FeelingId, theme);
-  return <span className="herb-dot" style={{ background: shades ? shades.D : "transparent" }} title={feeling || "no feeling chosen"} />;
+function Dot({ feeling }: { feeling: string }) {
+  const shades = petalShades(feeling as FeelingId);
+  return <span className="herb-dot" style={{ background: shades ? dotColour(shades.S) : "transparent" }} title={feeling || "no feeling chosen"} />;
 }
 
 // One meeting, labelled with its name and its sorted notes.
-function Stem({ note, theme }: { note: HerbNote; theme: Theme }) {
+function Stem({ note }: { note: HerbNote }) {
   const lines = linesOf(note);
   return (
     <li className="herb-stem">
       <div className="herb-stem-head">
-        <Dot feeling={note.feeling} theme={theme} />
+        <Dot feeling={note.feeling} />
         <span className="herb-time">{clockText(new Date(note.startedMs))}</span>
         <span className="herb-name">{note.name.trim() || "Meeting"}</span>
       </div>
@@ -83,13 +82,13 @@ function Stem({ note, theme }: { note: HerbNote; theme: Theme }) {
 
 function DayPageView({ page, counts, log, theme }: { page: DayPage; counts: HourCount[]; log: VaseLog; theme: Theme }) {
   const season = seasonFor(page.date);
-  const layer = useMemo(() => layerFor(page, counts, log, theme), [page, counts, log, theme]);
+  const layer = useMemo(() => layerFor(page, counts, log), [page, counts, log]);
   return (
     <section className="herb-page">
       <header className="herb-page-head">
         <h2>{dateText(page.date)}</h2>
         <p>
-          <span className="herb-ja">{season.shownAs ?? season.ja}</span> <span className="herb-en">{season.en}</span>
+          <span className="herb-en">{season.en}</span>
         </p>
       </header>
       <div className="herb-arrangement">
@@ -97,7 +96,7 @@ function DayPageView({ page, counts, log, theme }: { page: DayPage; counts: Hour
       </div>
       <ul className="herb-stems">
         {page.notes.map((n) => (
-          <Stem key={n.id} note={n} theme={theme} />
+          <Stem key={n.id} note={n} />
         ))}
       </ul>
     </section>
@@ -121,7 +120,7 @@ function WeekPageView({ week, counts, log, theme }: { week: WeekPage; counts: Ho
       <div className="herb-week-days">
         {week.days.map((d) => (
           <figure key={d.key} className="herb-week-day">
-            <Pressed layer={layerFor(d, counts, log, theme)} cell={2} theme={theme} />
+            <Pressed layer={layerFor(d, counts, log)} cell={2} theme={theme} />
             <figcaption>{d.date.toLocaleDateString("en-GB", { weekday: "short" })}</figcaption>
           </figure>
         ))}
@@ -154,12 +153,12 @@ function WeekPageView({ week, counts, log, theme }: { week: WeekPage; counts: Ho
   );
 }
 
-function HitView({ hit, theme }: { hit: Hit; theme: Theme }) {
+function HitView({ hit }: { hit: Hit }) {
   const n = hit.note;
   return (
     <li className="herb-hit">
       <div className="herb-stem-head">
-        <Dot feeling={n.feeling} theme={theme} />
+        <Dot feeling={n.feeling} />
         <span className="herb-time">{shortDate(new Date(n.endedMs))}</span>
         <span className="herb-name">{n.name.trim() || "Meeting"}</span>
       </div>
@@ -182,7 +181,7 @@ export default function Herbarium() {
   const [notes, setNotes] = useState<HerbNote[] | null>(null);
   const [log, setLog] = useState<VaseLog>({});
   const [query, setQuery] = useState("");
-  const [theme, setTheme] = useState<Theme>(currentTheme());
+  const theme: Theme = currentTheme();
 
   async function load() {
     const [all, saved] = await Promise.all([herbariumNotes(), loadVaseLog()]);
@@ -200,12 +199,9 @@ export default function Herbarium() {
     });
     const onFocus = () => load();
     window.addEventListener("focus", onFocus);
-    const onTheme = () => setTheme(currentTheme());
-    darkQuery.addEventListener("change", onTheme);
     return () => {
       heard.then((stop) => stop());
       window.removeEventListener("focus", onFocus);
-      darkQuery.removeEventListener("change", onTheme);
     };
   }, []);
 
@@ -215,7 +211,7 @@ export default function Herbarium() {
   const searching = query.trim().length > 0;
 
   return (
-    <div className={`herb ${theme}`}>
+    <div className="herb">
       <div className="herb-top">
         <h1>Herbarium</h1>
         <div className="herb-search">
@@ -243,7 +239,7 @@ export default function Herbarium() {
             <p className="herb-quiet">{hits.length === 0 ? "Nothing found." : hits.length === 1 ? "1 note found." : `${hits.length} notes found.`}</p>
             <ul className="herb-hits">
               {hits.map((h) => (
-                <HitView key={h.note.id} hit={h} theme={theme} />
+                <HitView key={h.note.id} hit={h} />
               ))}
             </ul>
           </>

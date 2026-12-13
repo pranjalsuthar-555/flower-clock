@@ -218,3 +218,11 @@ Automatic tests
 - [ ] **YOU** Make a test meeting 11 minutes away. The bud grows through the 6 pictures (only for hours other than 9 and 10, the other flowers have no pictures yet).
 - [ ] Known for now: the other 5 flowers still look like the old letter charts, and the sunset glow and feeling colours on the lily are simple (they get redone with the colours step).
 
+## Restyle step 5: two fonts and seven colours on every screen
+- [x] Automatic tests: `npm.cmd test` (palette.test.ts: only the 7 colours, no dark set, dots follow the Bayer pattern; feelings and sunset glow are dots of our colours).
+- [ ] **YOU** Open every window: the flower, Settings, the vase (Arrange), the herbarium, the flower clock and Convert. Check: only Mono Biletik (pixel titles, times, buttons) and Limkin Pixel (sentences); only cream, white, cobalt, sakura, hot pink, navy and leaf green; no grey shadows, no soft edges, no blurry lines.
+- [ ] **YOU** Switch Windows to dark mode (Settings, Personalisation, Colours). The app looks exactly the same: there is no dark set any more.
+- [ ] **YOU** In the note box, click each feeling chip: the flower's petals get square dots of one colour (calm = blue, glad = white, tired = a few dark dots, worried = more, stuck = heavy blue, fired up = hot pink).
+- [ ] **YOU** Write "INR 5,000" or "EUR 800" in a note: the money line shows rupees as "INR 80,000" (no font has the rupee sign).
+- [ ] Known for now: the Japanese season name is hidden (it needs a third font, which comes in Stage 5), and the five old flowers still use their letter drawings in the 7 colours.
+

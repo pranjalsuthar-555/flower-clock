@@ -69,12 +69,14 @@ describe("sunset", () => {
     expect(glowStrength(21 * 60, sunset)).toBe(0);
     expect(glowStrength(12 * 60, null)).toBe(0);
   });
-  it("softens colours toward warm, the same flat amount for every colour", () => {
+  it("adds hot pink dots to the light parts at sunset, and never a new colour", () => {
     const same = glowPalette(PALETTES.light, 0);
     expect(same).toBe(PALETTES.light);
     const warm = glowPalette(PALETTES.light, 1);
-    expect(warm.W).not.toBe("#ffffff");
+    expect(warm.W).toBe("#ffffff|#e8559a|4");
+    expect(warm.N).toBe(PALETTES.light.N); // outlines stay as they are
     expect(Object.keys(warm)).toEqual(Object.keys(PALETTES.light));
+    expect(glowPalette(PALETTES.light, 0.5).W).toBe("#ffffff|#e8559a|2"); // half the glow, half the dots
   });
 });
 

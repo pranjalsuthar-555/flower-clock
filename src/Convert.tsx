@@ -2,26 +2,16 @@
 // You can also type it the way it is written in a note: €800, USD 1,200, ¥50,000.
 // Rates: the free Frankfurter service, once a day; with no internet the last saved rates are used and their date is shown.
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CURRENCIES, convert, findAmounts, format, rateDate } from "./money";
 import { useHomeCurrency, useRates } from "./Amounts";
-import type { Theme } from "./pixel";
-
-const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
-const currentTheme = (): Theme => (darkQuery.matches ? "dark" : "light");
 
 export default function Convert() {
-  const [theme, setTheme] = useState<Theme>(currentTheme());
   const home = useHomeCurrency();
   const got = useRates();
   const [text, setText] = useState("100");
   const [from, setFrom] = useState("");
 
-  useEffect(() => {
-    const onTheme = () => setTheme(currentTheme());
-    darkQuery.addEventListener("change", onTheme);
-    return () => darkQuery.removeEventListener("change", onTheme);
-  }, []);
 
   // until you pick one, the first currency that is not your own
   const source = from || (home === "EUR" ? "USD" : "EUR");
@@ -33,7 +23,7 @@ export default function Convert() {
   const one = got ? convert(1, currency, home, got.rates) : null;
 
   return (
-    <main className={`fc cv ${theme}`}>
+    <main className="fc cv">
       <h1>Convert</h1>
       <div className="cv-row">
         <input

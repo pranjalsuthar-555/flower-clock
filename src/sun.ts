@@ -4,6 +4,7 @@
 import { getTimes } from "suncalc";
 import { cityById } from "./cities";
 import { parseTime } from "./profile";
+import { COLOUR, dotted } from "./pixel";
 
 // Sunset today in the city, or null if the city is unknown (or the sun never sets there today).
 export function sunsetFor(cityId: string, day: Date): Date | null {
@@ -31,29 +32,16 @@ export function todaysGlow(cityId: string, endText: string, day: Date): number {
   return glowStrength(end, sunsetFor(cityId, day));
 }
 
-// ------------------------------------------------------------ colour softening
-const GLOW_COLOUR = "#ffa05c"; // warm sunset orange
-const MAX_MIX = 0.38; //          even at full strength the flower stays itself
+// ------------------------------------------------------------ the glow, as dots
+// At sunset the light parts of the flower pick up hot pink dots: more of them the stronger the glow, never more
+// than 4 of every 16 squares, so the flower stays itself. No new colour and no gradient.
+const GLOW_LETTERS = ["P", "S", "C", "W"];
+const MAX_DOTS = 4;
 
-function hexToRgb(hex: string): [number, number, number] {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-function rgbToHex(r: number, g: number, b: number): string {
-  return "#" + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
-}
-
-// Move every palette colour a little toward the sunset glow.
-// Every colour moves by the same amount, so the picture stays flat: no gradient.
 export function glowPalette(palette: Record<string, string>, strength: number): Record<string, string> {
   if (strength <= 0) return palette;
-  const mix = Math.min(1, strength) * MAX_MIX;
-  const [gr, gg, gb] = hexToRgb(GLOW_COLOUR);
-  const out: Record<string, string> = {};
-  for (const [letter, hex] of Object.entries(palette)) {
-    const [r, g, b] = hexToRgb(hex);
-    out[letter] = rgbToHex(r + (gr - r) * mix, g + (gg - g) * mix, b + (gb - b) * mix);
-  }
+  const level = Math.max(1, Math.round(Math.min(1, strength) * MAX_DOTS));
+  const out: Record<string, string> = { ...palette };
+  for (const letter of GLOW_LETTERS) if (palette[letter] && !palette[letter].includes("|")) out[letter] = dotted(palette[letter], COLOUR.hot, level);
   return out;
 }

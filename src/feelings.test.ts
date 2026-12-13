@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FEELINGS, petalShades } from "./feelings";
+import { COLOUR } from "./pixel";
 import { boxQuestion, sortedLines } from "./notes";
 
 describe("feelings", () => {
@@ -7,22 +8,24 @@ describe("feelings", () => {
     expect(FEELINGS.map((f) => f.label)).toEqual(["calm", "glad", "tired", "worried", "stuck", "fired up"]);
   });
 
-  it("gives every feeling its own petal colours in light and dark", () => {
+  it("shows every feeling with square dots of our colours, never a new colour", () => {
     const seen = new Set<string>();
     for (const f of FEELINGS) {
-      for (const theme of ["light", "dark"] as const) {
-        const s = petalShades(f.id, theme)!;
-        expect(s.P).toMatch(/^#[0-9a-f]{6}$/);
-        expect(s.S).toMatch(/^#[0-9a-f]{6}$/);
-        expect(s.D).toMatch(/^#[0-9a-f]{6}$/);
-        seen.add(`${theme}${s.D}`);
+      const s = petalShades(f.id)!;
+      for (const spec of [s.P, s.S, s.D]) {
+        const [base, dot, level] = spec.split("|");
+        expect(Object.values(COLOUR)).toContain(base);
+        expect(Object.values(COLOUR)).toContain(dot);
+        expect(Number(level)).toBeGreaterThanOrEqual(0);
+        expect(Number(level)).toBeLessThanOrEqual(16);
       }
+      seen.add(s.S);
     }
-    expect(seen.size).toBe(12); // no two feelings share a deep petal colour
+    expect(seen.size).toBe(6); // no two feelings look the same on the middle petal
   });
 
   it("changes nothing when no feeling is chosen", () => {
-    expect(petalShades(null, "light")).toBeNull();
+    expect(petalShades(null)).toBeNull();
   });
 });
 

@@ -2,7 +2,7 @@
 // The grid comes from buildPressed in vaseScene.ts. Used by the herbarium window and by the share-safe picture.
 
 import { glowPalette } from "./sun";
-import { PALETTES, STITCH_EDGE, STITCH_LINE, type Theme } from "./pixel";
+import { PALETTES, resolveColour, type Theme } from "./pixel";
 import { VASE_H, VASE_W } from "./vaseShape";
 
 export interface Box {
@@ -45,10 +45,8 @@ export function drawLayer(
   cell: number,
   theme: Theme,
   glow = 0,
-  stitch = true,
 ) {
   const palette = glowPalette(PALETTES[theme], glow);
-  const line = Math.max(1, Math.round(cell / 8));
   ctx.imageSmoothingEnabled = false;
   for (let gy = box.y0; gy <= box.y1; gy++) {
     for (let gx = box.x0; gx <= box.x1; gx++) {
@@ -56,16 +54,8 @@ export function drawLayer(
       if (c === ".") continue;
       const px = x + (gx - box.x0) * cell;
       const py = y + (gy - box.y0) * cell;
-      ctx.fillStyle = c.startsWith("#") ? c : palette[c];
+      ctx.fillStyle = resolveColour(c.startsWith("#") ? c : palette[c], gx, gy);
       ctx.fillRect(px, py, cell, cell);
-      if (stitch) {
-        ctx.fillStyle = STITCH_EDGE;
-        ctx.fillRect(px, py, cell - line, line);
-        ctx.fillRect(px, py, line, cell - line);
-        ctx.fillStyle = STITCH_LINE[theme];
-        ctx.fillRect(px + cell - line, py, line, cell);
-        ctx.fillRect(px, py + cell - line, cell, line);
-      }
     }
   }
 }
@@ -85,5 +75,5 @@ export function paintPressed(canvas: HTMLCanvasElement, layer: string[], cssCell
   canvas.style.height = `${canvas.height / ratio}px`;
   const ctx = canvas.getContext("2d")!;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  drawLayer(ctx, layer, box, 0, 0, cell, theme, 0, cell >= 4);
+  drawLayer(ctx, layer, box, 0, 0, cell, theme, 0);
 }

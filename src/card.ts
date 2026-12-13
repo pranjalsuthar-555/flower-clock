@@ -7,7 +7,7 @@
 //
 // It never shows a meeting title: only how many meetings there were.
 
-import { GRID, GRID_LINE, PALETTES } from "./pixel";
+import { COLOUR, GRID, PALETTES, resolveColour } from "./pixel";
 import { FLOWERS, type FlowerId } from "./flowers";
 import { glowPalette } from "./sun";
 import { seasonFor } from "./seasons";
@@ -33,10 +33,9 @@ const FLOWER_Y = 170; //   ...and in the upper part
 const LEFT = 110; //       the writing starts here, on the left
 
 // ---- colours: the card is always the light palette, so it looks the same wherever it is shared
-const INK = "#1f2f5c"; //   navy
-const QUIET = "rgba(31, 47, 92, 0.7)";
-const PAPER = PALETTES.light.C; // cream
-const PAPER_LINE = "rgba(31, 47, 92, 0.07)";
+const INK = COLOUR.navy;
+const QUIET = COLOUR.navy;
+const PAPER = COLOUR.cream;
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -67,10 +66,8 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): st
 // The fonts are loaded by the page; make sure they are ready before drawing text with them.
 async function fontsReady() {
   await Promise.all([
-    document.fonts.load('italic 56px "Kospix"'),
     document.fonts.load('40px "Limkin Pixel"'),
     document.fonts.load('26px "Mono Biletik"'),
-    document.fonts.load('24px "Misaki Gothic"'),
   ]);
 }
 
@@ -78,9 +75,9 @@ async function fontsReady() {
 function paintPaper(ctx: CanvasRenderingContext2D) {
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = PAPER_LINE;
-  for (let x = 0; x < W; x += PAPER_CELL) ctx.fillRect(x, 0, 1, H);
-  for (let y = 0; y < H; y += PAPER_CELL) ctx.fillRect(0, y, W, 1);
+  // a lattice of tiny navy dots, one every 4 paper squares (a halftone, no lines)
+  ctx.fillStyle = COLOUR.navy;
+  for (let y = 0; y < H; y += PAPER_CELL * 4) for (let x = 0; x < W; x += PAPER_CELL * 4) ctx.fillRect(x, y, 2, 2);
 
   ctx.fillStyle = INK;
   const frame = (inset: number, thick: number) => {
@@ -128,11 +125,8 @@ export async function renderShare(info: ShareInfo): Promise<HTMLCanvasElement> {
   ctx.textAlign = "left";
   const season = seasonFor(info.date);
   ctx.fillStyle = INK;
-  ctx.font = '24px "Misaki Gothic"';
-  ctx.fillText(season.shownAs ?? season.ja, LEFT, 1246);
-  ctx.fillStyle = QUIET;
-  ctx.font = '20px "Mono Biletik"';
-  ctx.fillText(season.en, LEFT, 1272);
+  ctx.font = '24px "Mono Biletik"';
+  ctx.fillText(season.en, LEFT, 1260);
   ctx.font = '26px "Mono Biletik"';
   ctx.fillText(info.meetings === 1 ? "1 meeting" : `${info.meetings} meetings`, LEFT, 1190);
   return canvas;
@@ -162,25 +156,21 @@ export async function renderCard(info: CardInfo): Promise<HTMLCanvasElement> {
   const flower = FLOWERS[info.flower];
   const chart = flower.frames[flower.frames.length - 1];
   const colours = glowPalette(PALETTES.light, info.glow);
-  const line = 2;
   for (let y = 0; y < GRID; y++) {
     for (let x = 0; x < GRID; x++) {
       const letter = chart[y][x];
       if (letter === ".") continue;
       const px = FLOWER_X + x * FLOWER_CELL;
       const py = FLOWER_Y + y * FLOWER_CELL;
-      ctx.fillStyle = colours[letter];
+      ctx.fillStyle = resolveColour(colours[letter], x, y);
       ctx.fillRect(px, py, FLOWER_CELL, FLOWER_CELL);
-      ctx.fillStyle = GRID_LINE.light;
-      ctx.fillRect(px + FLOWER_CELL - line, py, line, FLOWER_CELL);
-      ctx.fillRect(px, py + FLOWER_CELL - line, FLOWER_CELL, line);
     }
   }
 
   // ---- the label under the flower, on the left
   ctx.textAlign = "left";
   ctx.fillStyle = INK;
-  ctx.font = 'italic 56px "Kospix"';
+  ctx.font = '48px "Mono Biletik"';
   ctx.fillText(flower.latin, LEFT, 960);
 
   ctx.font = '40px "Limkin Pixel"';
@@ -198,14 +188,11 @@ export async function renderCard(info: CardInfo): Promise<HTMLCanvasElement> {
     lines.forEach((l, i) => ctx.fillText(l, LEFT, 1160 + i * 40));
   }
 
-  // ---- today's Japanese micro-season, small, at the bottom
+  // ---- today's micro-season (named in English; the Japanese name returns in Stage 5 with its own font)
   const season = seasonFor(info.date);
   ctx.fillStyle = INK;
-  ctx.font = '24px "Misaki Gothic"';
-  ctx.fillText(season.shownAs ?? season.ja, LEFT, 1246);
-  ctx.fillStyle = QUIET;
-  ctx.font = '20px "Mono Biletik"';
-  ctx.fillText(season.en, LEFT, 1272);
+  ctx.font = '24px "Mono Biletik"';
+  ctx.fillText(season.en, LEFT, 1260);
 
   return canvas;
 }

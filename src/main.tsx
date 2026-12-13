@@ -7,6 +7,7 @@ import Vase from "./Vase";
 import Herbarium from "./Herbarium";
 import FlowerClock from "./FlowerClock";
 import Convert from "./Convert";
+import "./colours.css";
 import "./fonts.css";
 import "./index.css";
 

@@ -15,7 +15,7 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { FRAME_COUNT, GRID, PALETTES, STITCH_EDGE, STITCH_LINE, type Theme } from "./pixel";
+import { FRAME_COUNT, GRID, PALETTES, resolveColour } from "./pixel";
 import { FLOWERS, flowerForHour, type FlowerId } from "./flowers";
 import { closingFlower, openingFlower, type Profile, DEFAULT_PROFILE, WIDGET_SIZES, type WidgetSize } from "./profile";
 import { SPRITE_PETALS, hasSprites, loadSprites, spriteGrid, stageFor } from "./sprites";
@@ -90,8 +90,6 @@ interface Anim {
 type Mode = "hidden" | "work" | "closing" | "after";
 
 // Windows tells the page whether the desktop is in dark mode.
-const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
-const currentTheme = (): Theme => (darkQuery.matches ? "dark" : "light");
 
 // Every square gets its own fixed random number, used to decide when it vanishes.
 function squareLuck(x: number, y: number): number {
@@ -164,16 +162,27 @@ export default function App() {
       work.width = work.height = sprite.width;
       const wctx = work.getContext("2d", { willReadFrequently: true })!;
       wctx.drawImage(sprite, 0, 0);
-      const shades = petalShades(s.tint, "light");
-      if (shades) {
+      const shades = petalShades(s.tint);
+      const glowing = glowPalette(PALETTES.light, s.glow);
+      const swaps: { from: readonly number[]; to: string }[] = [
+        { from: SPRITE_PETALS.P, to: shades?.P ?? glowing.C },
+        { from: SPRITE_PETALS.S, to: shades?.S ?? glowing.S },
+        { from: SPRITE_PETALS.D, to: shades?.D ?? PALETTES.light.D },
+        { from: [0xff, 0xff, 0xff], to: glowing.W },
+      ];
+      if (swaps.some((w) => w.to.includes("|"))) {
         const data = wctx.getImageData(0, 0, work.width, work.height);
-        const swaps = (["P", "S", "D"] as const).map((k) => ({ from: SPRITE_PETALS[k], to: hexToRgb(shades[k]) }));
         for (let i = 0; i < data.data.length; i += 4) {
           for (const w of swaps) {
             if (data.data[i] === w.from[0] && data.data[i + 1] === w.from[1] && data.data[i + 2] === w.from[2]) {
-              data.data[i] = w.to[0];
-              data.data[i + 1] = w.to[1];
-              data.data[i + 2] = w.to[2];
+              if (w.to.includes("|")) {
+                const px = (i / 4) % work.width;
+                const py = Math.floor(i / 4 / work.width);
+                const rgb = hexToRgb(resolveColour(w.to, px, py));
+                data.data[i] = rgb[0];
+                data.data[i + 1] = rgb[1];
+                data.data[i + 2] = rgb[2];
+              }
               break;
             }
           }
@@ -189,31 +198,22 @@ export default function App() {
       return;
     }
 
-    const line = Math.max(1, Math.round(ratio)); // thickness of the chart lines
     const chart = FLOWERS[s.flower].frames[s.frame];
-    const theme = currentTheme();
-    const shades = petalShades(s.tint, theme);
-    const colours: Record<string, string> = { ...glowPalette(PALETTES[theme], s.glow), ...(shades ?? {}) };
+    const shades = petalShades(s.tint);
+    const colours: Record<string, string> = { ...glowPalette(PALETTES.light, s.glow), ...(shades ?? {}) };
     for (let y = 0; y < GRID; y++) {
       for (let x = 0; x < GRID; x++) {
         const letter = chart[y][x];
         if (letter === "." || squareLuck(x, y) < s.fade) continue;
-        ctx.fillStyle = colours[letter];
+        ctx.fillStyle = resolveColour(colours[letter], x, y);
         ctx.fillRect(x * cell, y * cell, cell, cell);
-        // the stitch: a pale edge on the top and left, a dark gap on the right and bottom
-        ctx.fillStyle = STITCH_EDGE;
-        ctx.fillRect(x * cell, y * cell, cell - line, line);
-        ctx.fillRect(x * cell, y * cell, line, cell - line);
-        ctx.fillStyle = STITCH_LINE[theme];
-        ctx.fillRect(x * cell + cell - line, y * cell, line, cell);
-        ctx.fillRect(x * cell, y * cell + cell - line, cell, line);
       }
     }
   }
 
   // Paint only if something actually changed since last time.
   function paint(s: Sample) {
-    const key = `${s.flower}/${s.frame}/${s.fade}/${s.alpha}/${s.glow.toFixed(2)}/${s.tint ?? ""}/${currentTheme()}/${profile.current.size}`;
+    const key = `${s.flower}/${s.frame}/${s.fade}/${s.alpha}/${s.glow.toFixed(2)}/${s.tint ?? ""}/${profile.current.size}`;
     if (key === lastDrawn.current) return;
     lastDrawn.current = key;
     draw(s);
@@ -656,7 +656,7 @@ export default function App() {
       const canvas = await renderShare({
         date: now,
         meetings: data.stems.length,
-        layer: buildPressed(stems, placed, "light"),
+        layer: buildPressed(stems, placed),
         glow: glowToday(),
       });
       const png = await cardToPng(canvas);
@@ -787,16 +787,8 @@ export default function App() {
     })();
     const timer = window.setInterval(clockTick, 10_000);
 
-    // If Windows switches between light and dark, repaint in the new colours straight away.
-    const onThemeChange = () => {
-      lastDrawn.current = "";
-      if (!anim.current) applyBase();
-    };
-    darkQuery.addEventListener("change", onThemeChange);
-
     return () => {
       window.clearInterval(timer);
-      darkQuery.removeEventListener("change", onThemeChange);
       stopBloom.then((stop) => stop());
       stopBud.then((stop) => stop());
       stopNoteBox.then((stop) => stop());

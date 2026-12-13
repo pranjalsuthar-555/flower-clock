@@ -144,7 +144,7 @@ describe("rates and conversion", () => {
     expect(convert(5, "XXX", "INR", rates)).toBeNull();
   });
   it("writes the amount in the home currency", () => {
-    expect(format(80000, "INR")).toBe("₹80,000");
+    expect(format(80000, "INR")).toBe("INR 80,000"); // no font here has the rupee sign
     expect(format(12.5, "EUR")).toBe("€12.50");
   });
   it("reads Frankfurter's answer, and adds the euro", () => {

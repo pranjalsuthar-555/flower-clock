@@ -1,0 +1,13 @@
+/*
+  colours.css: the 7 colours of Kenzan, and nothing else. Every screen uses these names.
+  Do not add a colour without asking. (The same 7 are in src/pixel.ts for the drawings.)
+*/
+:root {
+  --cobalt: #2b59c3;
+  --white: #ffffff;
+  --cream: #f6f1e7;
+  --sakura: #f4b6c8;
+  --hot: #e8559a;
+  --navy: #1b2140; /* text and outlines */
+  --leaf: #4f8b4c; /* leaves and stems only */
+}
