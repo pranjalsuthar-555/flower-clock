@@ -32,8 +32,11 @@ PALETTE = {
     "sakura pink": (0xF4, 0xB6, 0xC8),
     "hot pink": (0xE8, 0x55, 0x9A),
     "deep navy": (0x1B, 0x21, 0x40),
+    "leaf green": (0x4F, 0x8B, 0x4C),  # leaves and stems only
 }
-COLOURS = np.array(list(PALETTE.values()), dtype=np.float64)  # 6 x 3
+COLOURS = np.array(list(PALETTE.values()), dtype=np.float64)  # 7 x 3
+BLUE = 0  # index of cobalt blue in COLOURS (skies only: flowers never use it)
+GREEN = 6  # index of leaf green (leaves and stems only)
 
 # Bayer 4 by 4: the order in which dots switch on as a colour gets lighter.
 BAYER4 = np.array(
@@ -146,8 +149,13 @@ def cut_out(image, margin=0.04):
     return out
 
 
-def flatten(image, grid=64, scale=4):
-    """image: a PIL image (already cut out). Every grid pixel takes the colour that covers most of it; no dots."""
+def flatten(image, grid=64, scale=4, shade=0, allow_blue=False, allow_green=False):
+    """image: a PIL image (already cut out). Every grid pixel takes the colour that covers most of it.
+
+    shade: 0 keeps every area flat. 1 or more also softens the colours inside a shape over that many grid pixels and
+    then dithers them with the Bayer 4 by 4 pattern, so changes of colour become square dots like the sky.
+    Outlines stay solid navy. allow_blue: cobalt blue is for skies, so flowers skip it (it only appears from blurry edges).
+    """
     if grid < 1 or scale < 1 or int(scale) != scale:
         raise ValueError("grid and scale must be whole numbers of at least 1")
     work = 8  # look at 8 x 8 source pixels for every grid pixel
@@ -155,6 +163,10 @@ def flatten(image, grid=64, scale=4):
     data = np.asarray(big)
     rgb = data[..., :3].astype(np.float64)
     gaps = np.stack([_distance(rgb, c) for c in COLOURS], axis=-1)
+    if not allow_blue:
+        gaps[..., BLUE] = np.inf
+    if not allow_green:
+        gaps[..., GREEN] = np.inf
     index = gaps.argmin(axis=-1)
     index = np.where(data[..., 3] < 128, len(COLOURS), index)  # len(COLOURS) means "transparent"
     height = index.shape[0] // work
@@ -166,6 +178,26 @@ def flatten(image, grid=64, scale=4):
     clear = counts[..., len(COLOURS)] > total / 2
     out = np.zeros((height, grid, 4), dtype=np.uint8)
     out[..., :3] = COLOURS[result].astype(np.uint8)
+    if shade:
+        weight = ((index != NAVY) & (index != len(COLOURS))).astype(np.float64)  # fill pixels only
+        cells = (rgb * weight[..., None]).reshape(height, work, grid, work, 3).sum(axis=(1, 3))
+        mass = weight.reshape(height, work, grid, work).sum(axis=(1, 3))
+        soft_sum, soft_mass = np.zeros_like(cells), np.zeros_like(mass)
+        padded_c = np.pad(cells, ((shade, shade), (shade, shade), (0, 0)))
+        padded_m = np.pad(mass, shade)
+        for dy in range(2 * shade + 1):
+            for dx in range(2 * shade + 1):
+                soft_sum += padded_c[dy : dy + height, dx : dx + grid]
+                soft_mass += padded_m[dy : dy + height, dx : dx + grid]
+        fill = soft_sum / np.maximum(soft_mass, 1)[..., None]
+        dots = dither(np.clip(fill.round(), 0, 255).astype(np.uint8))
+        use = (mass > 0) & (result != NAVY) & ~clear
+        banned = np.zeros(dots.shape[:2], dtype=bool)  # dots must not bring in a colour this picture should not have
+        for colour, allowed in ((BLUE, allow_blue), (GREEN, allow_green)):
+            if not allowed:
+                banned |= (dots == COLOURS[colour].astype(np.uint8)).all(axis=-1)
+        use &= ~banned
+        out[..., :3] = np.where(use[..., None], dots, out[..., :3])
     out[..., 3] = np.where(clear, 0, 255)
     out[clear, :3] = 0
     return Image.fromarray(out, "RGBA").resize((grid * scale, height * scale), Image.NEAREST)
@@ -177,12 +209,22 @@ def main(argv=None):
     parser.add_argument("--grid", type=int, default=128)
     parser.add_argument("--scale", type=int, default=4)
     parser.add_argument("--out")
-    parser.add_argument("--flat", action="store_true", help="flat sticker picture: cut out the background, keep outlines solid")
+    parser.add_argument("--flat", action="store_true", help="sticker picture: cut out the background, keep outlines solid")
+    parser.add_argument("--shade", type=int, default=1, help="with --flat: 0 = flat colours, 1 or 2 = Bayer dots where colours change (default 1)")
+    parser.add_argument("--fit", type=float, default=0.92, help="with --flat: how much of the frame the picture fills, 0.2 to 1 (default 0.92). Use smaller values for buds so they grow from stage to stage")
+    parser.add_argument("--blue", action="store_true", help="with --flat: allow cobalt blue (flowers do not need it)")
+    parser.add_argument("--green", action="store_true", help="with --flat: allow leaf green (for leaves and stems)")
     args = parser.parse_args(argv)
     out = args.out or os.path.join("assets", os.path.splitext(os.path.basename(args.picture))[0] + ".png")
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     picture = Image.open(args.picture)
-    result = flatten(cut_out(picture), args.grid, args.scale) if args.flat else pixelize(picture, args.grid, args.scale)
+    if args.flat:
+        if not 0.2 <= args.fit <= 1:
+            parser.error("--fit must be between 0.2 and 1")
+        margin = (1 / args.fit - 1) / 2
+        result = flatten(cut_out(picture, margin), args.grid, args.scale, args.shade, args.blue, args.green)
+    else:
+        result = pixelize(picture, args.grid, args.scale)
     result.save(out)
     print(f"saved {out}: {result.width} x {result.height} pixels ({args.grid} grid pixels wide, each drawn {args.scale} x {args.scale})")
 

@@ -124,5 +124,39 @@ class FlatStickerTests(unittest.TestCase):
             px.cut_out(Image.new("RGBA", (20, 20), (255, 255, 255, 255)))
 
 
+class ShadeTests(unittest.TestCase):
+    def petal(self):
+        """A white page with a pink-to-hot-pink petal inside a navy outline."""
+        img = Image.new("RGB", (80, 80), (255, 255, 255))
+        for y in range(10, 70):
+            for x in range(10, 70):
+                edge = x in (10, 69) or y in (10, 69)
+                t = (y - 10) / 60
+                pink = tuple(round(a + (b - a) * t) for a, b in zip((0xF4, 0xB6, 0xC8), (0xE8, 0x55, 0x9A)))
+                img.putpixel((x, y), (0x1B, 0x21, 0x40) if edge else pink)
+        return img
+
+    def test_the_palette_has_seven_colours_including_leaf_green(self):
+        self.assertEqual(len(px.COLOURS), 7)
+        self.assertIn((0x4F, 0x8B, 0x4C), COLOUR_SET)
+
+    def test_shading_makes_dots_from_our_colours_only(self):
+        out = np.asarray(px.flatten(px.cut_out(self.petal()), grid=32, scale=1, shade=1))
+        colours = {tuple(int(v) for v in c[:3]) for c in out.reshape(-1, 4) if c[3]}
+        self.assertTrue(colours <= COLOUR_SET)
+        self.assertGreaterEqual(len(colours), 3)  # navy plus a pink fade made of at least two pinks
+
+    def test_flowers_never_get_blue_or_green_unless_asked(self):
+        out = np.asarray(px.flatten(px.cut_out(self.petal()), grid=32, scale=1, shade=1))
+        colours = {tuple(int(v) for v in c[:3]) for c in out.reshape(-1, 4) if c[3]}
+        self.assertNotIn((0x2B, 0x59, 0xC3), colours)
+        self.assertNotIn((0x4F, 0x8B, 0x4C), colours)
+
+    def test_fit_makes_a_small_picture_stay_small(self):
+        big = np.asarray(px.flatten(px.cut_out(self.petal(), 0.04), grid=40, scale=1))
+        small = np.asarray(px.flatten(px.cut_out(self.petal(), 1.0), grid=40, scale=1))
+        self.assertLess((small[..., 3] > 0).sum(), (big[..., 3] > 0).sum())
+
+
 if __name__ == "__main__":
     unittest.main()
