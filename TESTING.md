@@ -135,7 +135,7 @@ Legend: `[x]` checked by Claude on this computer (screenshots or automatic tests
 - [ ] The flower, the box, the vase and the herbarium still work as before (1a to 1d above).
 
 ## Restyle step 3: tools/pixelize
-- [x] Automatic tests: `python -m unittest discover -s tools/pixelize` (only the 6 colours come out, whole-number scale with crisp square blocks, dots repeat every 4 pixels, transparent stays transparent, same picture gives the same result).
+- [x] Automatic tests: `python -m unittest discover -s tools/pixelize` (only the 7 colours come out, whole-number scale with crisp square blocks, dots repeat every 4 pixels, transparent stays transparent, same picture gives the same result).
 - [ ] **YOU** Run `python tools/pixelize/pixelize.py references/sky.png --grid 128 --scale 8` and open `assets/sky.png`. It is cobalt blue and white dots like your reference, bigger and bolder. Try `--grid 192 --scale 5` for finer dots.
 
 ## Step 3: Your whole day
@@ -209,3 +209,9 @@ Automatic tests
 - [ ] **YOU** Leave the app running for a whole real day. No crash, no growing memory, no stray window.
 - [ ] **YOU** Restart the computer: the app is not expected to start by itself yet (not built).
 - [ ] No Google keys, tokens or meeting titles appear in any file in `flower-clock/` or in `git status`.
+
+## Restyle step 4: water lily (6 growth stages)
+- [x] Automatic tests: `python -m unittest discover -s tools/pixelize` (18 tests: also dots from our colours only, no stray blue or green on flowers, `--fit` keeps a small picture small).
+- [ ] **YOU** Open `src/assets/flowers/lily-1.png` to `lily-6.png` one after another. The flower grows from a closed bud to fully open, with a navy outline, hot pink tips fading into pale pink through square dots, and a see-through background. Put them on a blue, white or cream page to check the outline.
+- [ ] **YOU** (later, with the widget) the bud picture changes as a meeting gets closer.
+

@@ -168,10 +168,14 @@ To check the meeting rules without Google: `cd src-tauri` then `cargo test`.
 | `src-tauri/tauri.conf.json` | The window settings: see-through, frameless, always on top, not focusable |
 
 ## Making pictures (tools/pixelize)
-`tools/pixelize/pixelize.py` turns any picture into Kenzan pixel art: it shrinks the picture to a grid you choose, gives every pixel one of the 6 colours with a Bayer 4 by 4 dither (like a halftone print), scales it back up with crisp square pixels and saves a PNG in `assets/`. Example: `python tools/pixelize/pixelize.py references/sky.png --grid 128 --scale 8`. It needs Python with Pillow and numpy.
+`tools/pixelize/pixelize.py` turns any picture into Kenzan pixel art: it shrinks the picture to a grid you choose, gives every pixel one of the 7 colours with a Bayer 4 by 4 dither (like a halftone print), scales it back up with crisp square pixels and saves a PNG in `assets/`. Example: `python tools/pixelize/pixelize.py references/sky.png --grid 128 --scale 8`. It needs Python with Pillow and numpy.
 
 ## Keeping secrets safe
 
 `.gitignore` blocks `credentials.json`, `token.json`, `.env` files and any `secrets` folder.
 Never put those in this project.
+
+**Flowers (sticker mode).** Add `--flat` to cut out a white background and keep outlines solid navy: `python tools/pixelize/pixelize.py references/generated/lily-nb-raw.jpg --flat --grid 120 --scale 3 --fit 0.9 --out src/assets/flowers/lily-6.png`. Colour changes inside a petal become Bayer dots (`--shade 0` for flat colour, `--shade 2` for wider dots). `--fit` is how much of the frame the flower fills (0.2 to 1), so a bud stays small and grows. Blue and green are blocked unless you add `--blue` or `--green`.
+
+**Water lily growth pictures.** `src/assets/flowers/lily-1.png` (closed bud) to `lily-6.png` (fully open), each 360 by 360: a 120 grid drawn at scale 3. The raw AI pictures stay in `references/` (not in git).
 
