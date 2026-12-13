@@ -14,8 +14,8 @@
       {
         "label": "main",
         "title": "Flower Clock",
-        "width": 176,
-        "height": 176,
+        "width": 360,
+        "height": 360,
         "transparent": true,
         "decorations": false,
         "alwaysOnTop": true,

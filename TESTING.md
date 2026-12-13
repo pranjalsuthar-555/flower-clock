@@ -212,6 +212,9 @@ Automatic tests
 
 ## Restyle step 4: water lily (6 growth stages)
 - [x] Automatic tests: `python -m unittest discover -s tools/pixelize` (18 tests: also dots from our colours only, no stray blue or green on flowers, `--fit` keeps a small picture small).
-- [ ] **YOU** Open `src/assets/flowers/lily-1.png` to `lily-6.png` one after another. The flower grows from a closed bud to fully open, with a navy outline, hot pink tips fading into pale pink through square dots, and a see-through background. Put them on a blue, white or cream page to check the outline.
-- [ ] **YOU** (later, with the widget) the bud picture changes as a meeting gets closer.
+- [ ] **YOU** Open `src/assets/flowers/lily-1-120x3.png` to `lily-6-120x3.png` one after another. The flower grows from a closed bud to fully open, with a navy outline, hot pink tips fading into pale pink through square dots, and a see-through background. Put them on a blue, white or cream page to check the outline.
+- [ ] Automatic tests: `npm.cmd test` (widget.test.ts: sizes are 280, 360, 440; every set is a whole number of squares; every lily stage has a picture in every set).
+- [ ] **YOU** Run the app (`npm.cmd run tauri dev`), then right-click the tray and choose Bloom now. The window is 360 by 360 and the lily opens. Open Settings, change "How big is the flower?" to Small and Large, and Bloom now again: the flower is 280 or 440 wide. Pixels stay sharp squares.
+- [ ] **YOU** Make a test meeting 11 minutes away. The bud grows through the 6 pictures (only for hours other than 9 and 10, the other flowers have no pictures yet).
+- [ ] Known for now: the other 5 flowers still look like the old letter charts, and the sunset glow and feeling colours on the lily are simple (they get redone with the colours step).
 

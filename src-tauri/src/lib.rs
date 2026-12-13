@@ -90,8 +90,13 @@ fn set_clickthrough(window: WebviewWindow, on: bool) {
 static PAGE_WANTS_CLICKTHROUGH: AtomicBool = AtomicBool::new(true);
 static HOVER_CATCHING: AtomicBool = AtomicBool::new(false);
 
-/// The part of the resting flower (in screen points, from the window's top-left) that opens the vase.
-const FLOWER_HIT: (f64, f64, f64, f64) = (18.0, 18.0, 158.0, 158.0);
+/// The flower window is square at rest: Small 280, Medium 360 or Large 440 (screen points).
+const FLOWER_SIZES: [f64; 3] = [280.0, 360.0, 440.0];
+
+/// The part of the resting flower (from the window's top-left) that opens the vase: the middle 80 percent.
+fn flower_hit(side: f64) -> (f64, f64, f64, f64) {
+    (side * 0.1, side * 0.1, side * 0.9, side * 0.9)
+}
 
 /// Something else on the flower window that can be clicked (the "last time" note on a bud): left, top, right, bottom.
 static HIT_RECT: Mutex<Option<(f64, f64, f64, f64)>> = Mutex::new(None);
@@ -118,12 +123,13 @@ fn watch_the_mouse(app: AppHandle) {
             continue;
         };
         // only the plain flower size (not while a label, card or box has made the window bigger)
-        let resting = (size.width as f64 / scale - 176.0).abs() < 1.5 && (size.height as f64 / scale - 176.0).abs() < 1.5;
+        let (w, h) = (size.width as f64 / scale, size.height as f64 / scale);
+        let resting = (w - h).abs() < 1.5 && FLOWER_SIZES.iter().any(|s| (w - s).abs() < 1.5);
         let (x, y) = ((mouse.x - pos.x as f64) / scale, (mouse.y - pos.y as f64) / scale);
         let custom = *HIT_RECT.lock().unwrap();
         let (rect, allowed) = match custom {
             Some(r) => (r, true),
-            None => (FLOWER_HIT, resting),
+            None => (flower_hit(w), resting),
         };
         let over = allowed && x >= rect.0 && x <= rect.2 && y >= rect.1 && y <= rect.3;
         if over != HOVER_CATCHING.load(Ordering::Relaxed) {

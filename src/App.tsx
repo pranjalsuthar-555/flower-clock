@@ -17,7 +17,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { FRAME_COUNT, GRID, PALETTES, STITCH_EDGE, STITCH_LINE, type Theme } from "./pixel";
 import { FLOWERS, flowerForHour, type FlowerId } from "./flowers";
-import { closingFlower, openingFlower, type Profile, DEFAULT_PROFILE } from "./profile";
+import { closingFlower, openingFlower, type Profile, DEFAULT_PROFILE, WIDGET_SIZES, type WidgetSize } from "./profile";
+import { SPRITE_PETALS, hasSprites, loadSprites, spriteGrid, stageFor } from "./sprites";
 import { DIM_ALPHA, clockText, dayKey, phaseAt, plainTime, remainingFraction, workFrame } from "./day";
 import { Amounts } from "./Amounts";
 import { cardToPng, renderCard, renderShare } from "./card";
@@ -42,14 +43,21 @@ const DISSOLVE_MS = 1000; // the last part of any closing, when squares vanish
 const DISSOLVE_STEPS = 8; // the fade happens in 8 jumps, never smoothly
 const WAKE_MS = 3000; //     the day's flower opens at the start time
 const DAY_CLOSE_MS = 9000; // the day's flower closes: 1s to change flower, then 8s closing
-const CELL_CSS_PX = 5; //    each square is 5 screen pixels wide (smaller, so the stitches look finer)
 
-// ---- window sizes (in screen points)
-const SMALL = { width: 176, height: 176 };
-const WITH_CARD = { width: 340, height: 500 };
-const NOTE_SIZE = { width: 320, height: 540 }; // the flower on top, the note box under it
+// ---- window sizes (in screen points). The flower itself is Small 280, Medium 360 or Large 440 (set in Settings);
+// the evening card and the note box make the window taller, and it grows upwards from the bottom-right corner.
+const flowerPx = (size: WidgetSize) => WIDGET_SIZES[size].px;
+const restBox = (size: WidgetSize) => ({ width: flowerPx(size), height: flowerPx(size) });
+const cardBox = (size: WidgetSize) => ({ width: Math.max(340, flowerPx(size)), height: flowerPx(size) + 324 });
+const noteBox = (size: WidgetSize) => ({ width: Math.max(320, flowerPx(size) + 16), height: flowerPx(size) + 364 }); // the flower on top, the note box under it
 // a bud with the small "their time" line under it, and/or a "last time" note under that
-const budSize = (label: boolean, last: boolean) => ({ width: 176, height: 176 + (label ? 32 : 0) + (last ? 104 : 0) });
+const budBox = (size: WidgetSize, label: boolean, last: boolean) => ({
+  width: flowerPx(size),
+  height: flowerPx(size) + (label ? 32 : 0) + (last ? 104 : 0),
+});
+
+// "#a1b2c3" -> [161, 178, 195]
+const hexToRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 // A meeting 10 minutes away, as the calendar reader reports it.
 interface BudInfo {
@@ -133,9 +141,12 @@ export default function App() {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ratio = window.devicePixelRatio || 1;
+    const width = flowerPx(profile.current.size);
+    const sprite = hasSprites(s.flower) ? spriteGrid(s.flower, stageFor(s.flower, s.frame), profile.current.size, ratio) : null;
     // whole device pixels per square, so every square has the same crisp size
-    const cell = Math.max(2, Math.floor(CELL_CSS_PX * ratio));
-    const size = cell * GRID;
+    const squares = sprite ? sprite.width : GRID;
+    const cell = Math.max(sprite ? 1 : 2, Math.floor((width * ratio) / squares));
+    const size = cell * squares;
     if (canvas.width !== size) {
       canvas.width = size;
       canvas.height = size;
@@ -146,6 +157,37 @@ export default function App() {
     ctx.imageSmoothingEnabled = false; // no smoothing, ever
     ctx.clearRect(0, 0, size, size);
     ctx.globalAlpha = s.alpha;
+
+    if (sprite) {
+      // a picture: one pixel of the grid is one square. Squares can vanish (the closing) and petals can take a feeling's shades.
+      const work = document.createElement("canvas");
+      work.width = work.height = sprite.width;
+      const wctx = work.getContext("2d", { willReadFrequently: true })!;
+      wctx.drawImage(sprite, 0, 0);
+      const shades = petalShades(s.tint, "light");
+      if (shades) {
+        const data = wctx.getImageData(0, 0, work.width, work.height);
+        const swaps = (["P", "S", "D"] as const).map((k) => ({ from: SPRITE_PETALS[k], to: hexToRgb(shades[k]) }));
+        for (let i = 0; i < data.data.length; i += 4) {
+          for (const w of swaps) {
+            if (data.data[i] === w.from[0] && data.data[i + 1] === w.from[1] && data.data[i + 2] === w.from[2]) {
+              data.data[i] = w.to[0];
+              data.data[i + 1] = w.to[1];
+              data.data[i + 2] = w.to[2];
+              break;
+            }
+          }
+        }
+        wctx.putImageData(data, 0, 0);
+      }
+      if (s.fade > 0) {
+        for (let y = 0; y < work.height; y++) {
+          for (let x = 0; x < work.width; x++) if (squareLuck(x, y) < s.fade) wctx.clearRect(x, y, 1, 1);
+        }
+      }
+      ctx.drawImage(work, 0, 0, size, size);
+      return;
+    }
 
     const line = Math.max(1, Math.round(ratio)); // thickness of the chart lines
     const chart = FLOWERS[s.flower].frames[s.frame];
@@ -171,7 +213,7 @@ export default function App() {
 
   // Paint only if something actually changed since last time.
   function paint(s: Sample) {
-    const key = `${s.flower}/${s.frame}/${s.fade}/${s.alpha}/${s.glow.toFixed(2)}/${s.tint ?? ""}/${currentTheme()}`;
+    const key = `${s.flower}/${s.frame}/${s.fade}/${s.alpha}/${s.glow.toFixed(2)}/${s.tint ?? ""}/${currentTheme()}/${profile.current.size}`;
     if (key === lastDrawn.current) return;
     lastDrawn.current = key;
     draw(s);
@@ -341,7 +383,7 @@ export default function App() {
     activeBud.current = info;
     setBudLabel(label);
     setLastTime(before);
-    if (label || before) await invoke("resize_flower", budSize(!!label, !!before));
+    if (label || before) await invoke("resize_flower", budBox(profile.current.size, !!label, !!before));
     paint({ flower, frame: budFrame(info.startMs - Date.now()), fade: 0, alpha: 1, glow: 0 });
     await invoke("set_clickthrough", { on: true });
     await invoke("show_flower");
@@ -360,7 +402,7 @@ export default function App() {
         activeBud.current = null;
         setBudLabel(null);
         setLastTime(null);
-        if (label || before) await invoke("resize_flower", SMALL);
+        if (label || before) await invoke("resize_flower", restBox(profile.current.size));
         afterAnimation();
       },
     });
@@ -400,7 +442,7 @@ export default function App() {
     setBudLabel(null);
     setLastTime(null);
     setNote(w);
-    await invoke("resize_flower", NOTE_SIZE);
+    await invoke("resize_flower", noteBox(profile.current.size));
     paintNote(w, null);
     await invoke("set_clickthrough", { on: false });
     await invoke("show_flower");
@@ -422,12 +464,12 @@ export default function App() {
     if (afterwards === "evening") {
       // the last meeting of the day: its box goes straight on to the end-of-day questions
       setEvening(true);
-      await invoke("resize_flower", WITH_CARD);
+      await invoke("resize_flower", cardBox(profile.current.size));
       await applyBase();
       return;
     }
     cardOpen.current = false;
-    await invoke("resize_flower", SMALL);
+    await invoke("resize_flower", restBox(profile.current.size));
     if (!w) return afterAnimation();
     const flower = noteFlower(w);
     const last = FRAME_COUNT - 1;
@@ -547,7 +589,7 @@ export default function App() {
     }
     cardOpen.current = true;
     setEvening(true);
-    await invoke("resize_flower", WITH_CARD);
+    await invoke("resize_flower", cardBox(profile.current.size));
     await applyBase();
   }
 
@@ -637,7 +679,7 @@ export default function App() {
     cardOpen.current = false;
     setEvening(false);
     await invoke("set_typing", { on: false });
-    await invoke("resize_flower", SMALL);
+    await invoke("resize_flower", restBox(profile.current.size));
     await applyBase(); // the flower stays, closed and a little dim
   }
 
@@ -722,13 +764,25 @@ export default function App() {
     const stopNotices = listen("needs-signin", () => showNotice());
     // Settings were changed (new start time, end time, city...): look again at the clock.
     const stopProfile = listen("profile-changed", async () => {
+      const before = profile.current.size;
       profile.current = await loadProfile();
+      if (profile.current.size !== before) {
+        // a new widget size: load its pictures, resize the window (unless a box or card is open), and paint again
+        await loadSprites(profile.current.size, window.devicePixelRatio || 1);
+        lastDrawn.current = "";
+        if (!cardOpen.current && !noteRef.current && !activeBud.current) {
+          await invoke("resize_flower", restBox(profile.current.size));
+        }
+        if (!anim.current) applyBase();
+      }
       clockTick();
     });
 
     (async () => {
       profile.current = await loadProfile();
       feedback.current = await loadFeedback();
+      await loadSprites(profile.current.size, window.devicePixelRatio || 1); // the flower pictures for this size, before anything is painted
+      await invoke("resize_flower", restBox(profile.current.size));
       clockTick();
     })();
     const timer = window.setInterval(clockTick, 10_000);

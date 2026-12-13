@@ -3,6 +3,25 @@
 
 import type { FlowerId } from "./flowers";
 
+// How big the flower window is: Small 280, Medium 360 or Large 440 screen points.
+// Every pixel must be a whole-number square on the real screen, so each size has one picture set per Windows
+// screen scale (100%, 125%, 150%, 200%): [device pixels, grid, scale], where grid x scale = device pixels.
+// The same list is in tools/pixelize/make_flowers.py, which draws the pictures.
+export type WidgetSize = "small" | "medium" | "large";
+export type PictureSet = [number, number, number];
+export const WIDGET_SIZES: Record<WidgetSize, { label: string; px: number; sets: PictureSet[] }> = {
+  small: { label: "Small", px: 280, sets: [[280, 140, 2], [350, 175, 2], [420, 140, 3], [560, 140, 4]] },
+  medium: { label: "Medium", px: 360, sets: [[360, 120, 3], [450, 150, 3], [540, 135, 4], [720, 120, 6]] },
+  large: { label: "Large", px: 440, sets: [[440, 110, 4], [550, 110, 5], [660, 110, 6], [880, 110, 8]] },
+};
+
+// The picture set for this screen: the biggest one that is not bigger than the window really is (in device pixels).
+export function pictureSet(size: WidgetSize, ratio: number): PictureSet {
+  const want = Math.round(WIDGET_SIZES[size].px * ratio);
+  const sets = WIDGET_SIZES[size].sets;
+  return [...sets].reverse().find((set) => set[0] <= want) ?? sets[0];
+}
+
 export interface Profile {
   start: string; //     "HH:MM", when the workday starts
   end: string; //       "HH:MM", when it ends
@@ -12,6 +31,7 @@ export interface Profile {
   people: string; //    names of people they want to spend evenings with, comma separated
   city: string; //      id from cities.ts, or "" if not chosen
   ageRange: string; //  one of AGE_RANGES, or "" (skipped)
+  size: WidgetSize; //  how big the flower window is
 }
 
 export const DEFAULT_PROFILE: Profile = {
@@ -23,6 +43,7 @@ export const DEFAULT_PROFILE: Profile = {
   people: "",
   city: "",
   ageRange: "",
+  size: "medium",
 };
 
 // The list of things that can truly relax you, exactly as in the plan.

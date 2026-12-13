@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CITIES } from "./cities";
-import { AGE_RANGES, RELAX_OPTIONS, isValidDay, type Profile } from "./profile";
+import { AGE_RANGES, RELAX_OPTIONS, WIDGET_SIZES, isValidDay, type Profile, type WidgetSize } from "./profile";
 import { loadProfile, saveProfile } from "./storage";
 
 export default function YourDay() {
@@ -54,6 +54,17 @@ export default function YourDay() {
       <label className="field">
         <span>Your name</span>
         <input type="text" value={p.name} maxLength={40} onChange={(e) => set({ name: e.target.value })} />
+      </label>
+
+      <label className="field">
+        <span>How big is the flower?</span>
+        <select value={p.size} onChange={(e) => set({ size: e.target.value as WidgetSize })}>
+          {(Object.keys(WIDGET_SIZES) as WidgetSize[]).map((id) => (
+            <option key={id} value={id}>
+              {WIDGET_SIZES[id].label} ({WIDGET_SIZES[id].px} pixels)
+            </option>
+          ))}
+        </select>
       </label>
 
       <fieldset className="field">
