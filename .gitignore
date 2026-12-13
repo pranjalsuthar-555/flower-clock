@@ -42,3 +42,6 @@ src-tauri/target/
 *.tsbuildinfo
 vite.config.js
 vite.config.d.ts
+
+# ---- The user's reference pictures for the restyle: never commit ----
+references/
