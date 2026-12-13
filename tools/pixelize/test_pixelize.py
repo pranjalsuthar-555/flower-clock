@@ -10,7 +10,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
 import pixelize as px  # noqa: E402
 
-SIX = {tuple(int(v) for v in c) for c in px.COLOURS}
+COLOUR_SET = {tuple(int(v) for v in c) for c in px.COLOURS}
 
 
 def solid(rgb, size=(40, 24), alpha=255):
@@ -18,15 +18,15 @@ def solid(rgb, size=(40, 24), alpha=255):
 
 
 class PixelizeTests(unittest.TestCase):
-    def test_only_our_six_colours_come_out(self):
+    def test_only_our_seven_colours_come_out(self):
         rng = np.random.default_rng(1)
         noise = Image.fromarray(rng.integers(0, 256, (60, 80, 3), dtype=np.uint8), "RGB")
         out = np.asarray(px.pixelize(noise, grid=40, scale=3))
         used = {tuple(p[:3]) for p in out.reshape(-1, 4)}
-        self.assertTrue(used <= SIX, used - SIX)
+        self.assertTrue(used <= COLOUR_SET, used - COLOUR_SET)
 
-    def test_the_six_colours_stay_themselves(self):
-        for colour in SIX:
+    def test_the_seven_colours_stay_themselves(self):
+        for colour in COLOUR_SET:
             out = np.asarray(px.pixelize(solid(colour), grid=20, scale=1))
             self.assertEqual({tuple(p[:3]) for p in out.reshape(-1, 4)}, {colour})
 
@@ -80,6 +80,48 @@ class PixelizeTests(unittest.TestCase):
             px.pixelize(solid((0, 0, 0)), grid=0, scale=1)
         with self.assertRaises(ValueError):
             px.pixelize(solid((0, 0, 0)), grid=8, scale=1.5)
+
+
+class FlatStickerTests(unittest.TestCase):
+    def sticker(self):
+        """white page, a hot pink square with a thin navy outline, a green stem below it."""
+        img = Image.new("RGBA", (200, 200), (255, 255, 255, 255))
+        from PIL import ImageDraw
+        d = ImageDraw.Draw(img)
+        d.rectangle((40, 30, 160, 130), fill=(27, 33, 64, 255))
+        d.rectangle((46, 36, 154, 124), fill=(232, 85, 154, 255))
+        d.rectangle((95, 130, 105, 180), fill=(79, 139, 76, 255))
+        return img
+
+    def test_background_becomes_transparent_and_the_picture_is_cropped_square(self):
+        cut = px.cut_out(self.sticker())
+        self.assertEqual(cut.width, cut.height)
+        self.assertLess(cut.width, 200)
+        a = np.asarray(cut)[..., 3]
+        self.assertEqual(a[0, 0], 0)
+        self.assertEqual(a[a.shape[0] // 2, a.shape[1] // 2], 255)
+
+    def test_only_our_colours_and_outline_stays_solid_navy(self):
+        out = np.asarray(px.flatten(px.cut_out(self.sticker()), grid=32, scale=1))
+        used = {tuple(p[:3]) for p in out.reshape(-1, 4) if p[3] == 255}
+        self.assertTrue(used <= COLOUR_SET, used - COLOUR_SET)
+        navy = np.array(px.COLOURS[px.NAVY], dtype=np.uint8)
+        opaque = out[..., 3] == 255
+        rows = np.where(opaque.any(axis=1))[0]
+        top = out[rows[0]]
+        self.assertTrue(((top[..., :3] == navy).all(axis=-1) | (top[..., 3] == 0)).all())
+
+    def test_corners_are_transparent_and_scale_makes_square_blocks(self):
+        out = np.asarray(px.flatten(px.cut_out(self.sticker()), grid=24, scale=4))
+        self.assertEqual(out[0, 0, 3], 0)
+        for gy in range(out.shape[0] // 4):
+            for gx in range(out.shape[1] // 4):
+                block = out[gy * 4:(gy + 1) * 4, gx * 4:(gx + 1) * 4].reshape(-1, 4)
+                self.assertTrue((block == block[0]).all())
+
+    def test_an_empty_picture_is_refused(self):
+        with self.assertRaises(ValueError):
+            px.cut_out(Image.new("RGBA", (20, 20), (255, 255, 255, 255)))
 
 
 if __name__ == "__main__":

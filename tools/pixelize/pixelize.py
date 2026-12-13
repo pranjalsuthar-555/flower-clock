@@ -2,7 +2,7 @@
 
 What it does, in plain words:
   1. Shrinks the picture to a small pixel grid that you choose (by averaging, so nothing is lost).
-  2. Gives every pixel one of our 6 colours only, using a Bayer 4 by 4 dither: where a colour sits between two of
+  2. Gives every pixel one of our 7 colours only, using a Bayer 4 by 4 dither: where a colour sits between two of
      our colours, the two are mixed as a fixed pattern of square dots, like a halftone print. No blur, no gradients.
   3. Scales the grid back up with nearest neighbour, so every pixel is a crisp square.
   4. Saves a PNG (in assets/ unless you say otherwise). Transparent parts of the picture stay transparent.
@@ -24,7 +24,7 @@ import sys
 import numpy as np
 from PIL import Image
 
-# The 6 colours of Kenzan, and nothing else (see CLAUDE.md).
+# The 7 colours of Kenzan, and nothing else (see CLAUDE.md).
 PALETTE = {
     "cobalt blue": (0x2B, 0x59, 0xC3),
     "white": (0xFF, 0xFF, 0xFF),
@@ -82,7 +82,7 @@ _TABLE = None
 
 
 def dither(rgb):
-    """rgb: height x width x 3 (0..255). Returns height x width x 3 using only our 6 colours."""
+    """rgb: height x width x 3 (0..255). Returns height x width x 3 using only our 7 colours."""
     global _TABLE
     if _TABLE is None:
         _TABLE = build_table()
@@ -117,16 +117,72 @@ def pixelize(image, grid=128, scale=4):
     return big
 
 
+# ---------------------------------------------------------------- flat sticker pictures (flowers, rooms)
+NAVY = 5  # index of deep navy in COLOURS
+OUTLINE_SHARE = 0.30  # a pixel that is at least this much navy becomes navy, so thin outlines never break up
+BACKGROUND_REACH = 48  # how far from pure white still counts as background (flood-filled from the corners)
+
+
+def cut_out(image, margin=0.04):
+    """Make the plain background transparent (from the corners inwards) and crop to a square around what is left."""
+    from PIL import ImageDraw
+
+    img = image.convert("RGBA")
+    w, h = img.size
+    for corner in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+        if img.getpixel(corner)[3] != 0:
+            ImageDraw.floodfill(img, corner, (0, 0, 0, 0), thresh=BACKGROUND_REACH)
+    box = img.getchannel("A").point(lambda a: 255 if a >= 128 else 0).getbbox()
+    if box is None:
+        raise ValueError("nothing is left after cutting out the background")
+    left, top, right, bottom = box
+    side = max(right - left, bottom - top)
+    pad = round(side * margin)
+    side += 2 * pad
+    cx, cy = (left + right) / 2, (top + bottom) / 2
+    x0, y0 = round(cx - side / 2), round(cy - side / 2)
+    out = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    out.paste(img, (-x0, -y0))
+    return out
+
+
+def flatten(image, grid=64, scale=4):
+    """image: a PIL image (already cut out). Every grid pixel takes the colour that covers most of it; no dots."""
+    if grid < 1 or scale < 1 or int(scale) != scale:
+        raise ValueError("grid and scale must be whole numbers of at least 1")
+    work = 8  # look at 8 x 8 source pixels for every grid pixel
+    big = image.convert("RGBA").resize((grid * work, max(1, round(image.height * grid / image.width)) * work), Image.BOX)
+    data = np.asarray(big)
+    rgb = data[..., :3].astype(np.float64)
+    gaps = np.stack([_distance(rgb, c) for c in COLOURS], axis=-1)
+    index = gaps.argmin(axis=-1)
+    index = np.where(data[..., 3] < 128, len(COLOURS), index)  # len(COLOURS) means "transparent"
+    height = index.shape[0] // work
+    blocks = index.reshape(height, work, grid, work).transpose(0, 2, 1, 3).reshape(height, grid, work * work)
+    counts = np.stack([(blocks == k).sum(axis=-1) for k in range(len(COLOURS) + 1)], axis=-1)
+    total = work * work
+    result = counts[..., : len(COLOURS)].argmax(axis=-1)
+    result = np.where(counts[..., NAVY] >= OUTLINE_SHARE * total, NAVY, result)
+    clear = counts[..., len(COLOURS)] > total / 2
+    out = np.zeros((height, grid, 4), dtype=np.uint8)
+    out[..., :3] = COLOURS[result].astype(np.uint8)
+    out[..., 3] = np.where(clear, 0, 255)
+    out[clear, :3] = 0
+    return Image.fromarray(out, "RGBA").resize((grid * scale, height * scale), Image.NEAREST)
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Turn a picture into Kenzan pixel art (6 colours, Bayer 4x4 dither).")
+    parser = argparse.ArgumentParser(description="Turn a picture into Kenzan pixel art (7 colours, Bayer 4x4 dither).")
     parser.add_argument("picture")
     parser.add_argument("--grid", type=int, default=128)
     parser.add_argument("--scale", type=int, default=4)
     parser.add_argument("--out")
+    parser.add_argument("--flat", action="store_true", help="flat sticker picture: cut out the background, keep outlines solid")
     args = parser.parse_args(argv)
     out = args.out or os.path.join("assets", os.path.splitext(os.path.basename(args.picture))[0] + ".png")
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-    result = pixelize(Image.open(args.picture), args.grid, args.scale)
+    picture = Image.open(args.picture)
+    result = flatten(cut_out(picture), args.grid, args.scale) if args.flat else pixelize(picture, args.grid, args.scale)
     result.save(out)
     print(f"saved {out}: {result.width} x {result.height} pixels ({args.grid} grid pixels wide, each drawn {args.scale} x {args.scale})")
 
