@@ -45,3 +45,7 @@ vite.config.d.ts
 
 # ---- The user's reference pictures for the restyle: never commit ----
 references/
+
+# Python leftovers
+__pycache__/
+*.pyc

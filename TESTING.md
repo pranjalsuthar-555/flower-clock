@@ -134,6 +134,10 @@ Legend: `[x]` checked by Claude on this computer (screenshots or automatic tests
       Typing "¥50,000" picks yen by itself.
 - [ ] The flower, the box, the vase and the herbarium still work as before (1a to 1d above).
 
+## Restyle step 3: tools/pixelize
+- [x] Automatic tests: `python -m unittest discover -s tools/pixelize` (only the 6 colours come out, whole-number scale with crisp square blocks, dots repeat every 4 pixels, transparent stays transparent, same picture gives the same result).
+- [ ] **YOU** Run `python tools/pixelize/pixelize.py references/sky.png --grid 128 --scale 8` and open `assets/sky.png`. It is cobalt blue and white dots like your reference, bigger and bolder. Try `--grid 192 --scale 5` for finer dots.
+
 ## Step 3: Your whole day
 Settings
 - [ ] Settings has a **Your day** section: start, end, name, "What truly relaxes you?" ticks, own words,

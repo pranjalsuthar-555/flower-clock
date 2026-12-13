@@ -167,6 +167,9 @@ To check the meeting rules without Google: `cd src-tauri` then `cargo test`.
 | `src-tauri/src/lib.rs` | The window position, show/hide and the tray menu |
 | `src-tauri/tauri.conf.json` | The window settings: see-through, frameless, always on top, not focusable |
 
+## Making pictures (tools/pixelize)
+`tools/pixelize/pixelize.py` turns any picture into Kenzan pixel art: it shrinks the picture to a grid you choose, gives every pixel one of the 6 colours with a Bayer 4 by 4 dither (like a halftone print), scales it back up with crisp square pixels and saves a PNG in `assets/`. Example: `python tools/pixelize/pixelize.py references/sky.png --grid 128 --scale 8`. It needs Python with Pillow and numpy.
+
 ## Keeping secrets safe
 
 `.gitignore` blocks `credentials.json`, `token.json`, `.env` files and any `secrets` folder.
