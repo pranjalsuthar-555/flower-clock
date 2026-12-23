@@ -106,7 +106,7 @@ async function refresh(){
    if(!localStorage.getItem('syncGoogle'))return
    reconcile(rows)
    if(tab==='Today'&&!demo&&!editing&&!$('note')&&!document.querySelector('details[open]'))render()
-   syncLabel('Last checked '+time(now())+' / next '+(native?'48 hours':webDays+' days'))
+   syncLabel(native?'Last checked '+time(now())+' / next 48 hours':webSynced())
  }catch(e){syncLabel('Sync paused. '+said(e))}
  finally{busy=false}
 }
@@ -124,7 +124,7 @@ async function calendars(){
   panel.append(div)
   div.innerHTML='<strong>'+esc(a.email)+'</strong>'
   let remove=document.createElement('button');remove.textContent='Disconnect'
-  remove.onclick=async()=>{if(confirm('Disconnect this Google account? Your saved notes stay.')){await calendarCall('remove_account',{email:a.email});await refresh();calendars()}}
+  remove.onclick=async()=>{if(confirm('Disconnect this Google account? Your saved notes stay.')){await calendarCall('remove_account',{email:a.email});await refresh();if(!native)showToday(true);calendars()}}
   div.append(remove)
   try{
    let list=await calendarCall('list_calendars',{email:a.email})
@@ -148,8 +148,9 @@ async function connect(){
 async function syncNow(){
  try{
   if(webGoogle()){
-   if(!googleAccount())return connect()
-   if(!hasPass()){syncLabel('Asking Google…');await askGoogle(false)}
+   if(!googleAccounts().length)return connect()
+   const stale=staleAccounts()[0]
+   if(stale){syncLabel('Asking Google…');await askGoogle(stale.email)}
   }
   localStorage.setItem('syncGoogle','yes');await refresh();showToday()
  }catch(err){syncLabel(said(err))}
@@ -168,7 +169,7 @@ function stopSync(){
  db=db.filter(a=>!a.gid||a.done);save();syncLabel('Calendar sync is off.');go('Today')
 }
 function googlePanel(){
- return '<details ontoggle="if(this.open){calendars();if(webGoogle())loadGoogle().catch(()=>{})}"><summary>Google Calendar</summary><p>'+(native?'Read-only. Your meetings, links and guests stay on this PC.':'Read-only. Your next '+webDays+' days come straight from Google to this browser and stay here. Come back and tap Sync now for the latest.')+' No recording, no AI.</p><div class=row>'+btn('Connect Google','connect()')+btn('Sync now','syncNow()')+btn('Stop sync','stopSync()')+'</div><div id=calendars></div></details><small id=sync>'+esc(syncText)+'</small>'
+ return '<details ontoggle="if(this.open){calendars();if(webGoogle())loadGoogle().catch(()=>{})}"><summary>Google Calendar</summary><p>'+(native?'Read-only. Your meetings, links and guests stay on this PC.':'Read-only. Your next '+webDays+' days come straight from Google to this browser and stay here. Work and personal? Add each account and they become one list. Come back and tap Sync now for the latest, once per account.')+' No recording, no AI.</p><div class=row>'+btn(!native&&googleAccounts().length?'Add another account':'Connect Google','connect()')+btn('Sync now','syncNow()')+btn('Stop sync','stopSync()')+'</div><div id=calendars></div></details><small id=sync>'+esc(syncText)+'</small>'
 }
 function startDesktop(){
  window.addEventListener('storage',ev=>{if(ev.key==='showKenzan'&&!$('guide')&&!editing&&!$('note'))go('Today')})
@@ -303,7 +304,7 @@ function render(){
  }
  if(tab=='Today'&&!editing&&!demo&&p!='note'){
  if(pending()&&pending()!==e)h+='<p><small>After this meeting you can leave a note for '+esc(pending().name)+'.</small></p>'
- h+='<section class=row>'+(webGoogle()&&!googleAccount()?btn('Connect Google Calendar','connect()','go'):'')+btn('+ Add meeting','editing=true;render()',webGoogle()&&!googleAccount()?'':'go')+(webGoogle()&&googleAccount()?btn('Sync now','syncNow()'):'')+(native?btn('Preview flower','previewBud()'):'')+'</section>'
+ h+='<section class=row>'+(webGoogle()&&!googleAccounts().length?btn('Connect Google Calendar','connect()','go'):'')+btn('+ Add meeting','editing=true;render()',webGoogle()&&!googleAccounts().length?'':'go')+(webGoogle()&&googleAccounts().length?btn('Sync now','syncNow()'):'')+(native?btn('Preview flower','previewBud()'):'')+'</section>'
  h+='<small>'+(native?'The flower appears above the taskbar on the bottom right. Close this window to keep Peace Out in the tray.':phone?'Enable phone reminders below.':'Keep this page open for the bloom. Use your calendar for background alerts.')+'</small>'
  h+='<details><summary>Import a calendar file</summary><p>Choose an .ics file. Brings in upcoming meetings once, with 30 days of repeating ones. Works with files from Google, Outlook and Apple.</p><input aria-label="Calendar file" type=file accept=".ics" onchange="importCalendar(this.files[0])"></details>'
  h+=native?googlePanel():(webGoogle()?googlePanel():'')+(phone?'<p>'+btn('Enable phone reminders','phoneAlerts()')+' <small id=alerts></small></p>':'<p><button onclick="enableAlerts()">Allow browser alerts</button> <small id=alerts></small></p>')

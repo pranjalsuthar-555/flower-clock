@@ -72,7 +72,7 @@ with sync_playwright() as w:
  # Google Calendar on the web, with Google played by this test
  page_html=re.sub(r"const webClientId='[^']*'","const webClientId='1-test.apps.googleusercontent.com'",HTML)
  seen={'pass':0,'auth':set()}
- GSI="""window.google={accounts:{oauth2:{hasGrantedAllScopes:()=>!window.refuse,revoke:()=>{window.revoked=true},initTokenClient:o=>({requestAccessToken:a=>{(window.asks||=[]).push([o.scope,o.login_hint,a.prompt]);setTimeout(()=>window.closed_?o.error_callback({type:'popup_closed'}):o.callback({access_token:'T',expires_in:3599}),20)}})}}}"""
+ GSI="""window.google={accounts:{oauth2:{hasGrantedAllScopes:()=>!window.refuse,revoke:()=>{window.revoked=true},initTokenClient:o=>({requestAccessToken:a=>{(window.asks||=[]).push([o.scope,o.login_hint,a.prompt]);setTimeout(()=>window.closed_?o.error_callback({type:'popup_closed'}):o.callback({access_token:window.pick||'T',expires_in:3599}),20)}})}}}"""
  cancelled=[]
  def google(c):
   def events(route):
@@ -80,16 +80,19 @@ with sync_playwright() as w:
    t=lambda m:(D.datetime.now(D.timezone.utc)+D.timedelta(minutes=m)).replace(microsecond=0,second=0).isoformat()
    ev=lambda i,m,**k:{'id':i,'iCalUID':i,'summary':i,'start':{'dateTime':t(m)},'end':{'dateTime':t(m+30)},**k}
    rows=[ev('Lena call',30,hangoutLink='https://meet.google.com/abc',attendees=[{'self':True,'email':'me@x.com'},{'email':'LENA@x.com','displayName':'Lena'}]),ev('Declined',60,attendees=[{'self':True,'responseStatus':'declined'}]),ev('Focus',90,eventType='focusTime'),{'id':'day','start':{'date':'2027-01-01'}},ev('Zoom in text',120,description='Join <a href="https://us02.zoom.us/j/12">here</a>.')]
+   if route.request.headers.get('authorization')=='Bearer W':
+    if 'work down' in cancelled:return route.fulfill(status=500,headers={'access-control-allow-origin':'*'})
+    rows=[ev('Lena call',30,attendees=[{'self':True,'email':'me@work.com'},{'email':'me@x.com'},{'email':'lena@x.com','displayName':'Lena'}]),ev('Work review',200)]
    route.fulfill(json={'items':[r for r in rows if r['id'] not in cancelled]},headers={'access-control-allow-origin':'*'})
   c.route('https://peaceout.test/**',lambda r:r.fulfill(body=page_html,content_type='text/html') if r.request.url.endswith('.test/') else r.fulfill(status=404))
   c.route('https://accounts.google.com/gsi/client',lambda r:r.fulfill(body=GSI,content_type='text/javascript'))
-  c.route('https://www.googleapis.com/calendar/v3/users/me/calendarList**',lambda r:r.fulfill(json={'items':[{'id':'me@x.com','summary':'Me','primary':True,'accessRole':'owner','selected':True},{'id':'en#holiday@g','summary':'Holidays','accessRole':'reader','selected':True}]},headers={'access-control-allow-origin':'*'}))
+  c.route('https://www.googleapis.com/calendar/v3/users/me/calendarList**',lambda r:r.fulfill(json={'items':[{'id':'me@work.com','summary':'Work','primary':True,'accessRole':'owner','selected':True}] if r.request.headers.get('authorization')=='Bearer W' else [{'id':'me@x.com','summary':'Me','primary':True,'accessRole':'owner','selected':True},{'id':'en#holiday@g','summary':'Holidays','accessRole':'reader','selected':True}]},headers={'access-control-allow-origin':'*'}))
   c.route('https://www.googleapis.com/calendar/v3/calendars/**',events)
  p=open_page('https://peaceout.test/',setup=google)
  assert not p.evaluate("!!window.google"),'Google loads only when asked'
  p.evaluate("window.closed_=true");p.click('text=Connect Google Calendar');p.wait_for_selector('text=Google window closed')
  p.evaluate("window.closed_=false;window.refuse=true");p.click('text=Connect Google Calendar');p.wait_for_selector('text=Tick both calendar boxes')
- assert p.evaluate('googleAccount()') is None
+ assert p.evaluate('googleAccounts()')==[]
  p.evaluate("window.refuse=false");p.click('text=Connect Google Calendar');p.wait_for_selector('text=Join Google Meet')
  p.wait_for_selector('#calendars input');assert p.locator('#calendars input:checked').count()==1 and p.locator('#calendars input').count()==2
  text=p.inner_text('#page');assert 'With Lena' in text and 'Zoom in text' in text and 'Declined' not in text and 'Focus' not in text,text
@@ -100,7 +103,28 @@ with sync_playwright() as w:
  # back tomorrow: meetings are still here, one tap brings changes
  cancelled.append('Zoom in text');p.reload();assert 'Lena call' in p.inner_text('#page') and 'Tap Sync now' in p.inner_text('#sync')
  p.click('text=Sync now');p.wait_for_function("!db.some(e=>e.name==='Zoom in text')");assert p.evaluate('asks.at(-1).slice(1)')==['me@x.com','']
- p.on('dialog',lambda d:d.accept());p.evaluate("document.querySelector('#calendars').closest('details').open=true");p.click('text=Disconnect')
+ # a second account joins the first: one list, shared meetings once, own addresses are not guests
+ names=lambda:p.evaluate("db.filter(e=>!e.done).map(e=>e.name).sort()")
+ p.evaluate("document.querySelector('#calendars').closest('details').open=true;window.pick='W'");p.click('text=Add another account')
+ p.wait_for_function("db.some(e=>e.name==='Work review')");assert names()==['Lena call','Work review'],names()
+ lena=p.evaluate("db.find(e=>e.name==='Lena call')");assert lena['from']==['me@x.com','me@work.com'] and [x['id'] for x in lena['people']]==['lena@x.com'],lena
+ p.wait_for_function("document.querySelectorAll('#calendars section').length===2&&document.querySelectorAll('#calendars input').length===3")
+ assert p.evaluate('document.documentElement.scrollWidth')<=390;p.screenshot(path='web-two.png',full_page=True)
+ # trouble in one account keeps its meetings and still updates the other
+ cancelled+=['work down','Lena call'];p.evaluate('refresh()');p.wait_for_function("syncText.startsWith('me@work.com: ')");assert names()==['Lena call','Work review']
+ cancelled.remove('work down');p.evaluate('refresh()');p.wait_for_function("!db.some(e=>e.name==='Lena call')");cancelled.remove('Lena call')
+ # after a reload each account takes one tap, and nothing disappears while waiting
+ p.evaluate('refresh()');p.wait_for_function('db.length===2');p.reload();assert names()==['Lena call','Work review']
+ p.click('text=Sync now');p.wait_for_function("syncText==='Got it. Tap Sync now for me@work.com.'");assert names()==['Lena call','Work review']
+ p.click('text=Sync now');p.wait_for_function("syncText.startsWith('That was me@x.com')")
+ p.evaluate("window.pick='W'");p.click('text=Sync now');p.wait_for_function("syncText.startsWith('Last checked')");assert p.evaluate('asks.length')==3
+ p.on('dialog',lambda d:d.accept());p.evaluate("document.querySelector('#calendars').closest('details').open=true")
+ p.locator('#calendars section',has_text='me@work.com').get_by_text('Disconnect').click();p.wait_for_function("!db.some(e=>e.name==='Work review')")
+ assert names()==['Lena call'] and p.evaluate('googleAccounts().map(a=>a.email)')==['me@x.com']
+ # a browser that connected before this version keeps working
+ p.evaluate("localStorage.setItem('peaceout.google.v1',JSON.stringify(googleAccounts()[0]));db.forEach(e=>delete e.from);save()");p.reload()
+ assert p.evaluate('googleAccounts().length')==1 and names()==['Lena call'];p.click('text=Sync now');p.wait_for_function("db[0].from?.[0]==='me@x.com'")
+ p.evaluate("document.querySelector('#calendars').closest('details').open=true");p.click('text=Disconnect')
  p.wait_for_function("db.length===0&&window.revoked&&!localStorage.getItem('peaceout.google.v1')")
  # without a client ID there is no dead button
  assert open_page(here).locator('text=Connect Google Calendar').count()==0
