@@ -29,6 +29,9 @@ use tauri::{
 // The gap between the window and the screen edge, in real screen pixels.
 const EDGE_GAP: i32 = 12;
 
+// The folder inside Pictures where saved images go.
+const PICTURES: &str = if cfg!(feature = "notebook") { "Peace Out" } else { "Flower Clock" };
+
 // Move the window to the bottom-right corner of the main screen.
 // We use the "work area", which leaves out the taskbar, so the flower sits above it.
 fn move_to_corner(window: &WebviewWindow) {
@@ -251,7 +254,7 @@ fn save_card(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<String,
         .path()
         .picture_dir()
         .map_err(|e| e.to_string())?
-        .join("Flower Clock");
+        .join(PICTURES);
     std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
     let path = folder.join(name);
     std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
@@ -266,7 +269,7 @@ fn copy_card(app: AppHandle, path: String) -> Result<(), String> {
         .path()
         .picture_dir()
         .map_err(|e| e.to_string())?
-        .join("Flower Clock");
+        .join(PICTURES);
     let file = std::path::PathBuf::from(&path);
     let inside = file.canonicalize().ok().zip(folder.canonicalize().ok()).is_some_and(|(f, d)| f.starts_with(d));
     if !inside {

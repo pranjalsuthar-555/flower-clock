@@ -71,5 +71,15 @@ __pycache__/
 !/edition/desktop_test.py
 !/edition/timing_test.py
 !/edition/tour_test.py
+!/edition/features_test.py
+!/edition/google_web.js
+!/edition/ics.js
+!/edition/og.py
+!/edition/og.png
+!/edition/web-client-id.txt
+
+# Fonts whose licence allows use in the app, but not sharing the font file
+fonts/kospix/
+fonts/monobiletik/*.woff2
 
 /sky-check.png

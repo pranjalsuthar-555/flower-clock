@@ -6,22 +6,33 @@
 - [Download the Windows x64 beta](https://peaceout.vercel.app/download)
 - [Pranjal Suthar](https://www.linkedin.com/in/sutharpranjal/) · work@pranjalsuthar.com
 
-## Current release (0.1.0)
+## Current release (0.1.1)
 
-The desktop and web editions share the notebook in `edition/`. The browser version supports manual reminders and individual calendar-file import while the page is open. The Windows tray app can optionally read Google Calendar using your own desktop OAuth client. Notes, guests and preferences stay on the device. The setup is unsigned. See the download page for setup and verification instructions.
+The desktop and web editions share the notebook in `edition/`. Both take meetings you add yourself, calendar files (Google, Outlook and Apple, with named time zones and 30 days of repeating meetings) and read-only Google Calendar. Notes, guests and preferences stay on the device. Settings can save a copy of your notes and bring it back. The Windows app can start with Windows. Its setup is not signed yet.
+
+### Turn on Google Calendar for the web edition
+
+The web edition needs a Google **client ID**. It is public by design, not a key. Until it is there, the connect button stays hidden.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), open your project and turn on the **Google Calendar API**.
+2. Under Google Auth Platform, create a client of type **Web application**. Add `https://peaceout.vercel.app` as an authorised JavaScript origin. No redirect address is needed.
+3. Under Data access, add the scopes `calendar.calendarlist.readonly` and `calendar.events.readonly`. Under Audience, add your testers.
+4. Put only the client ID (it ends in `.apps.googleusercontent.com`) in `edition/web-client-id.txt`, then build. Never put a client secret or a downloaded JSON file in this project.
 
 ### Build the release
 
 Requires Python 3 with Pillow, Node.js/npm, Rust with the Windows MSVC toolchain, the Windows prerequisites for Tauri and WebView2.
 
-1. Install the repository's frontend dependencies with `npm ci` from this directory.
-2. Install Pillow in your Python environment if necessary.
-3. Run `powershell -File edition/release_windows.ps1` (from Windows). The unsigned installer is in `edition/windows/Peace-Out-Setup.exe`. The static website and approved installer download are assembled in `edition/peace-out-release/`.
-4. For a web-only local copy, run `python edition/build.py` and open `edition/Peace-Out.html`. The self-contained HTML embeds the creator's final intro and approved flower artwork.
+1. Install the frontend dependencies with `npm ci`.
+2. Download [Mono Biletik](https://www.behance.net/olgabutyrska) and save it as `fonts/monobiletik/Mono_Biletik-Regular_1_0.woff2`. Its licence allows use in apps but not sharing the file here.
+3. Run `powershell -File edition/release_windows.ps1`. The installer is `edition/windows/Peace-Out-Setup.exe`, and the website to upload is `edition/peace-out-release/`.
+4. For the web only: `python edition/release.py`, then `python edition/release_vercel.py` (it reuses the last installer). For one local file: `python edition/build.py`, then open `edition/Peace-Out.html`.
+
+`edition/og.py` redraws the link preview picture.
 
 ### Test
 
-The desktop build runs the Rust unit tests. Optional browser tests use Python Playwright with Chromium. After building the HTML, change into the edition directory and run `python once_test.py`, `python people_test.py` and `python desktop_test.py`.
+The Windows build runs the Rust tests. The browser tests need Python Playwright with Chromium. After a build, from `edition/`, run each `*_test.py`. `features_test.py` plays Google itself, so it needs no account.
 
 The original Flower Clock development notes follow for context.
 

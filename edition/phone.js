@@ -42,7 +42,7 @@ async function sendFile(blob,name){
 function calendarFile(e){
  const stamp=ms=>new Date(ms).toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'
  const clean=v=>String(v).replaceAll('\\','\\\\').replace(/[\r\n]+/g,' ').replace(/[,;]/g,ch=>'\\'+ch)
- const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Kenzan//Meeting//EN','BEGIN:VEVENT','UID:'+e.start+'-'+encodeURIComponent(clean(e.name))+'@kenzan.local','DTSTAMP:'+stamp(Date.now()),'SUMMARY:'+clean(e.name),'DTSTART:'+stamp(e.start),'DTEND:'+stamp(e.end)]
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Peace Out//Meeting//EN','BEGIN:VEVENT','UID:'+e.start+'-'+encodeURIComponent(clean(e.name))+'@kenzan.local','DTSTAMP:'+stamp(Date.now()),'SUMMARY:'+clean(e.name),'DTSTART:'+stamp(e.start),'DTEND:'+stamp(e.end)]
  if(e.place)lines.push('LOCATION:'+clean(e.place))
  if(valid(e.url))lines.push('URL:'+clean(e.url))
  lines.push('BEGIN:VALARM','TRIGGER:-PT10M','ACTION:DISPLAY','DESCRIPTION:Meeting in 10 minutes','END:VALARM','END:VEVENT','END:VCALENDAR','')

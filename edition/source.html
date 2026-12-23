@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta name="theme-color" content="#2B59C3"><title>Peace Out | A flower for your next call</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta name="theme-color" content="#2B59C3"><title>Peace Out | A flower for your next call</title><meta name="description" content="A flower blooms before your meeting, and brings back what you promised last time. Free, private, inspired by ikebana."><meta property="og:type" content="website"><meta property="og:title" content="Peace Out | A flower for your next call"><meta property="og:description" content="A flower blooms before your meeting, and brings back what you promised last time. Free, private, inspired by ikebana."><meta property="og:url" content="https://peaceout.vercel.app/"><meta property="og:image" content="https://peaceout.vercel.app/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A pixel water lily in a bowl against a cobalt sky"><meta name="twitter:card" content="summary_large_image">
 <style>
 @font-face{font-family:Book;src:url(@book@)}@font-face{font-family:Title;src:url(@title@)}
 *{box-sizing:border-box}body{--ink:#1b2140;--sky:#2b59c3;--pink:#f4b6c8;--paper:#f6f1e7;margin:0;color:var(--ink);font:18px/1.28 Book;background-color:var(--sky);background-image:linear-gradient(#ffffff14 1px,transparent 1px),linear-gradient(90deg,#ffffff14 1px,transparent 1px);background-size:12px 12px}
@@ -56,6 +56,9 @@ main.intro-active + footer{visibility:hidden}
 #peace-intro #intro-controls{margin-top:9px;padding:8px;background:var(--paper);border:2px solid var(--ink);border-radius:7px}
 #peace-intro .intro-stage.reduced-motion{background-image:url('@introPoster@');background-size:cover;background-position:center}
 #peace-intro .intro-stage.reduced-motion video{visibility:hidden}
+#intro-controls p{margin:4px 6px 10px;text-align:center}
+#peace-intro .intro-stage #intro-skip{position:absolute;bottom:10px;left:10px;z-index:2;background:var(--paper);font-size:16px}
+#intro-skip[hidden]{display:none}#peace-settings h3{margin-top:18px}#backup-said{overflow-wrap:anywhere}
 </style>
 <main><nav id=tabs></nav><header><div class="row spread"><h1>peace out.</h1><div class=row><span id=status></span><button onclick="startTour()">How it works</button><button onclick="peaceSettings()" aria-label="Settings">Settings</button></div></div>
 <canvas width=320 height=160 aria-label="A pixel water lily against a stitched blue sky"></canvas>

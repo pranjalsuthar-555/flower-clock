@@ -1,6 +1,6 @@
 [package]
 name = "flower-clock"
-version = "0.1.0"
+version = "0.1.1"
 description = "A flower on your screen that follows your workday"
 edition = "2024"
 
@@ -31,6 +31,10 @@ keyring = { version = "3", features = ["windows-native"] }
 arboard = "3.7.0"
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 rusqlite = { version = "0.37", features = ["bundled"] }
+
+# "Start with Windows" (the Run key of the current user)
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

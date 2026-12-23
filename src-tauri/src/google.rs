@@ -31,6 +31,8 @@ use tokio::{
 
 // Read-only: we can see the list of calendars and the events, and change nothing.
 const SCOPES: &str = "https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events.readonly";
+// The name people see. The storage names below stay the same, so earlier sign-ins keep working.
+const APP_NAME: &str = if cfg!(feature = "notebook") { "Peace Out" } else { "Flower Clock" };
 const CREDENTIAL_SERVICE: &str = "FlowerClock";
 const CALENDAR_API: &str = "https://www.googleapis.com/calendar/v3";
 
@@ -181,7 +183,7 @@ fn random_text(bytes: usize) -> String {
 fn done_page(message: &str) -> String {
     let font = STANDARD.encode(include_bytes!("../../fonts/limkin/TMT-LimkinPixel-Book.woff2"));
     format!(
-        "<!doctype html><meta charset=utf-8><title>Flower Clock</title>\
+        "<!doctype html><meta charset=utf-8><title>{APP_NAME}</title>\
 <style>@font-face{{font-family:L;src:url(data:font/woff2;base64,{font})}}\
 body{{margin:0;height:100vh;display:grid;place-items:center;background:#f8ecc6;color:#1f2f5c;font:24px L}}\
 p{{border:4px solid #1f2f5c;background:#fbe3ea;padding:24px 32px}}</style>\
@@ -244,10 +246,10 @@ pub async fn sign_in() -> Result<SignedIn, GoogleError> {
     let code = param("code");
     let fine = code.is_some() && param("state").as_deref() == Some(state.as_str());
 
-    let page = done_page(if fine {
-        "All done. You can close this tab and go back to Flower Clock."
+    let page = done_page(&if fine {
+        format!("All done. You can close this tab and go back to {APP_NAME}.")
     } else {
-        "The sign-in was cancelled. You can close this tab."
+        "The sign-in was cancelled. You can close this tab.".to_string()
     });
     let reply = format!(
         "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",

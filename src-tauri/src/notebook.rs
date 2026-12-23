@@ -81,6 +81,84 @@ fn show_bud(app:AppHandle,visible:bool){
     }
 }
 
+// ---------------------------------------------------------------- one copy at a time
+// The first copy owns a named Windows event. A second copy rings it and leaves,
+// and the first copy opens its notebook.
+#[cfg(windows)]
+mod single {
+    use std::ffi::c_void;
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn CreateEventW(security: *const c_void, manual: i32, state: i32, name: *const u16) -> *mut c_void;
+        fn SetEvent(event: *mut c_void) -> i32;
+        fn WaitForSingleObject(handle: *mut c_void, millis: u32) -> u32;
+    }
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn AllowSetForegroundWindow(process: u32) -> i32;
+    }
+    const ALREADY_EXISTS: i32 = 183;
+
+    /// The event as a number (so it can move to a thread), or None if another copy is running.
+    pub fn claim() -> Option<usize> {
+        let name: Vec<u16> = "Local\\PeaceOut.OpenNotebook\0".encode_utf16().collect();
+        unsafe {
+            let event = CreateEventW(std::ptr::null(), 0, 0, name.as_ptr());
+            let taken = std::io::Error::last_os_error().raw_os_error() == Some(ALREADY_EXISTS);
+            if !event.is_null() && taken {
+                AllowSetForegroundWindow(u32::MAX);
+                SetEvent(event);
+                return None;
+            }
+            Some(event as usize)
+        }
+    }
+
+    pub fn listen(event: usize, open: impl Fn() + Send + 'static) {
+        if event == 0 { return }
+        std::thread::spawn(move || {
+            while unsafe { WaitForSingleObject(event as *mut c_void, u32::MAX) } == 0 { open() }
+        });
+    }
+}
+
+// ---------------------------------------------------------------- start with Windows
+const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+const RUN_NAME: &str = "Peace Out"; // the uninstaller removes the value with this name
+
+#[tauri::command]
+fn autostart() -> bool {
+    winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
+        .open_subkey(RUN_KEY)
+        .and_then(|k| k.get_value::<String, _>(RUN_NAME))
+        .is_ok()
+}
+
+#[tauri::command]
+fn set_autostart(on: bool) -> Result<(), String> {
+    let (key, _) = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
+        .create_subkey(RUN_KEY)
+        .map_err(|e| e.to_string())?;
+    if on {
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        key.set_value(RUN_NAME, &format!("\"{}\" --hidden", exe.display())).map_err(|e| e.to_string())
+    } else if autostart() {
+        key.delete_value(RUN_NAME).map_err(|e| e.to_string())
+    } else {
+        Ok(())
+    }
+}
+
+// ---------------------------------------------------------------- a copy of the notes
+#[tauri::command]
+fn save_backup(app: AppHandle, text: String) -> Result<String, String> {
+    let folder = app.path().document_dir().map_err(|e| e.to_string())?.join("Peace Out");
+    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    let path = folder.join(format!("peace-out-notes-{}.json", Local::now().format("%Y-%m-%d-%H%M%S")));
+    std::fs::write(&path, text).map_err(|e| e.to_string())?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
 // A process-level check for the packaged WebViews, without accessing calendars.
 fn smoke() -> bool { std::env::args().any(|a|a=="--smoke") }
 #[tauri::command]
@@ -112,13 +190,18 @@ pub fn run_notebook(){
     };
     std::process::exit(code)
  }
+ let hidden=std::env::args().any(|s| s=="--hidden");
+ let event=if smoke(){0}else{match single::claim(){Some(e)=>e,None=>return}};
  tauri::Builder::default()
- .invoke_handler(tauri::generate_handler![wants_calendar,ready,get_accounts,connect_google,remove_account,list_calendars,save_calendars,calendar_snapshot,show_bud,show_book,visit,save_card])
- .setup(|app|{
+ .invoke_handler(tauri::generate_handler![wants_calendar,ready,get_accounts,connect_google,remove_account,list_calendars,save_calendars,calendar_snapshot,show_bud,show_book,visit,save_card,save_backup,autostart,set_autostart])
+ .setup(move |app|{
     if smoke(){
         let handle=app.handle().clone();
         std::thread::spawn(move||{std::thread::sleep(std::time::Duration::from_secs(20));handle.exit(14);});
     }
+    if !hidden && let Some(w)=app.get_webview_window("main"){let _=w.show();}
+    let handle=app.handle().clone();
+    single::listen(event,move||show_book(handle.clone()));
     let book=MenuItem::with_id(app,"open","Open Peace Out",true,None::<&str>)?;
     let quit=MenuItem::with_id(app,"quit","Quit Peace Out",true,None::<&str>)?;
     let menu=Menu::with_items(app,&[&book,&quit])?;

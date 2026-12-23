@@ -12,6 +12,12 @@ for size in [180,192,512]:
  icon.paste(sprite,((size-n)//2,(size-n)//2),sprite)
  icon.save(web/f'flower-{size}.png')
 html=Path('Kenzan.html').read_text(encoding='utf8')
+# On the web the film is its own file, so the page itself opens quickly.
+film=build.uri('intro-user-cut.mp4','video/mp4')
+assert html.count(film)==1
+html=html.replace(film,'./intro.mp4')
+shutil.copyfile('intro-user-cut.mp4',web/'intro.mp4')
+shutil.copyfile('og.png',web/'og.png')
 (web/'index.html').write_text(html.replace('<title>', '<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./flower-192.png"><title>'),encoding='utf8')
 (web/'manifest.webmanifest').write_text(json.dumps(dict(name='Peace Out',short_name='Peace Out',start_url='./',scope='./',display='standalone',background_color='#2B59C3',theme_color='#2B59C3',icons=[dict(src=f'./flower-{n}.png',sizes=f'{n}x{n}',type='image/png') for n in [192,512]])))
 (web/'sw.js').write_text("""const cache='kenzan-"""+hashlib.sha256(html.encode()).hexdigest()[:12]+"""'

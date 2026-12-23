@@ -7,7 +7,7 @@ function startTour(){
  let timer,note='',x=148,y=39
  const pages=[
  ['Hey, homie.','Pick a time for a practice call with Mina. Your real calendar can chill.','Save practice meeting'],
- ['Spot the flower',native?'Look above the clock at the bottom right of your main screen. Tap the flower to open Kenzan.':'Keep this tab open. The flower opens over the last ten minutes before a meeting. Here it takes five seconds.','Finish practice meeting'],
+ ['Spot the flower',native?'Look above the clock at the bottom right of your main screen. Tap the flower to open Peace Out.':'Keep this tab open. The flower opens over the last ten minutes before a meeting. Here it takes five seconds.','Finish practice meeting'],
  ['What did you promise?','Write one line. It comes back when you meet Mina again, even if the meeting title changes.','Save note'],
  ['A little room to breathe','Tap anywhere in the sky to move the tall flower. You can also use the arrow keys.','Keep arrangement'],
  ['A new project with Mina','New title, same Mina. Past you came through. Open Herbarium and choose By person to revisit your conversations.','Done']
@@ -63,7 +63,7 @@ function startTour(){
    let frame=0;draw(0);timer=setInterval(()=>{draw(++frame);if(frame===5)clearInterval(timer)},350)
    box.innerHTML='<b>Launch planning with Mina</b><p></p>'
    box.querySelector('p').textContent=note.trim()?'From your book cover call: '+note.trim():'You skipped the note. Your arrangement still gets a flower.'
-   box.insertAdjacentHTML('afterend','<p>'+(native?'Close the window to keep Peace Out running. Double-click its icon near the Windows clock to reopen it.':'For your own meetings, add one in Today or import a calendar file.')+'</p>')
+   box.insertAdjacentHTML('afterend','<p>'+(native?'Close the window to keep Peace Out running. Double-click its icon near the Windows clock to reopen it. In Settings it can start with Windows.':(webGoogle()?'Your turn: connect Google Calendar or add a meeting in Today.':'For your own meetings, add one in Today or import a calendar file.'))+'</p>')
   }
   $('leave').onclick=()=>dialog.close()
   if(i)$('prev').onclick=()=>show(i-1)
