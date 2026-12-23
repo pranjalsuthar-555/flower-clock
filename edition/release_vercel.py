@@ -47,7 +47,7 @@ h1,h2,.button,summary{font-family:Title;font-weight:normal}h1{font-size:46px;lin
 @media(max-width:420px){article{padding:18px 14px}.hero img{width:70px;height:70px}h1{font-size:36px}}
 </style>""".replace('BOOK',font('limkin/TMT-LimkinPixel-Medium.woff2')).replace('TITLE',font('monobiletik/Mono_Biletik-Regular_1_0.woff2'))
 def page(title,about,body):
-    return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><meta name="description" content="{about}"><meta property="og:title" content="{title}"><meta property="og:description" content="{about}"><meta property="og:image" content="https://peaceout.vercel.app/og.png"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="./flower-192.png">{style}
+    return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><meta name="description" content="{about}"><meta property="og:title" content="{title}"><meta property="og:description" content="{about}"><meta property="og:image" content="https://peaceout.pranjalsuthar.com/og.png"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="./flower-192.png">{style}
 <main><article><a href="./">Back to the web app</a>{body}</article></main><footer>Made in India by <a href="https://www.linkedin.com/in/sutharpranjal/" target="_blank" rel="noopener">Pranjal Suthar</a> / <a href="./privacy.html">Privacy</a></footer></html>"""
 
 mac="On a Mac or phone? The <a href='./'>web edition</a> works in your browser"+(" and connects to Google Calendar." if web_google else ".")

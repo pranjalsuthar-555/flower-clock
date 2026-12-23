@@ -2,8 +2,8 @@
 
 **A free desktop companion for intentional meetings.** A water lily opens before a meeting, a locally stored thought returns before the next conversation with the same people, and each meeting becomes part of a botanical herbarium.
 
-- [Try the web app](https://peaceout.vercel.app)
-- [Download the Windows x64 beta](https://peaceout.vercel.app/download)
+- [Try the web app](https://peaceout.pranjalsuthar.com)
+- [Download the Windows x64 beta](https://peaceout.pranjalsuthar.com/download)
 - [Pranjal Suthar](https://www.linkedin.com/in/sutharpranjal/) · work@pranjalsuthar.com
 
 ## Current release (0.1.1)
@@ -15,7 +15,7 @@ The desktop and web editions share the notebook in `edition/`. Both take meeting
 The web edition needs a Google **client ID**. It is public by design, not a key. Until it is there, the connect button stays hidden.
 
 1. In [Google Cloud Console](https://console.cloud.google.com/), open your project and turn on the **Google Calendar API**.
-2. Under Google Auth Platform, create a client of type **Web application**. Add `https://peaceout.vercel.app` as an authorised JavaScript origin. No redirect address is needed.
+2. Under Google Auth Platform, create a client of type **Web application**. Add `https://peaceout.pranjalsuthar.com` as an authorised JavaScript origin. No redirect address is needed.
 3. Under Data access, add the scopes `calendar.calendarlist.readonly` and `calendar.events.readonly`. Under Audience, add your testers.
 4. Put only the client ID (it ends in `.apps.googleusercontent.com`) in `edition/web-client-id.txt`, then build. Never put a client secret or a downloaded JSON file in this project.
 

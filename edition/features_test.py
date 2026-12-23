@@ -73,13 +73,13 @@ with sync_playwright() as w:
  page_html=re.sub(r"const webClientId='[^']*'","const webClientId='1-test.apps.googleusercontent.com'",HTML)
  seen={'pass':0,'auth':set()}
  GSI="""window.google={accounts:{oauth2:{hasGrantedAllScopes:()=>!window.refuse,revoke:()=>{window.revoked=true},initTokenClient:o=>({requestAccessToken:a=>{(window.asks||=[]).push([o.scope,o.login_hint,a.prompt]);setTimeout(()=>window.closed_?o.error_callback({type:'popup_closed'}):o.callback({access_token:window.pick||'T',expires_in:3599}),20)}})}}}"""
- cancelled=[]
+ cancelled=[];began=D.datetime.now(D.timezone.utc).replace(microsecond=0,second=0);moved=[0]
  def google(c):
   def events(route):
    seen['auth'].add(route.request.headers.get('authorization'))
-   t=lambda m:(D.datetime.now(D.timezone.utc)+D.timedelta(minutes=m)).replace(microsecond=0,second=0).isoformat()
+   t=lambda m:(began+D.timedelta(minutes=m)).isoformat()
    ev=lambda i,m,**k:{'id':i,'iCalUID':i,'summary':i,'start':{'dateTime':t(m)},'end':{'dateTime':t(m+30)},**k}
-   rows=[ev('Lena call',30,hangoutLink='https://meet.google.com/abc',attendees=[{'self':True,'email':'me@x.com'},{'email':'LENA@x.com','displayName':'Lena'}]),ev('Declined',60,attendees=[{'self':True,'responseStatus':'declined'}]),ev('Focus',90,eventType='focusTime'),{'id':'day','start':{'date':'2027-01-01'}},ev('Zoom in text',120,description='Join <a href="https://us02.zoom.us/j/12">here</a>.')]
+   rows=[ev('Lena call',30+moved[0],hangoutLink='https://meet.google.com/abc',attendees=[{'self':True,'email':'me@x.com'},{'email':'LENA@x.com','displayName':'Lena'}]),ev('Declined',60,attendees=[{'self':True,'responseStatus':'declined'}]),ev('Focus',90,eventType='focusTime'),{'id':'day','start':{'date':'2027-01-01'}},ev('Zoom in text',120,description='Join <a href="https://us02.zoom.us/j/12">here</a>.')]
    if route.request.headers.get('authorization')=='Bearer W':
     if 'work down' in cancelled:return route.fulfill(status=500,headers={'access-control-allow-origin':'*'})
     rows=[ev('Lena call',30,attendees=[{'self':True,'email':'me@work.com'},{'email':'me@x.com'},{'email':'lena@x.com','displayName':'Lena'}]),ev('Work review',200)]
@@ -111,11 +111,13 @@ with sync_playwright() as w:
  p.wait_for_function("document.querySelectorAll('#calendars section').length===2&&document.querySelectorAll('#calendars input').length===3")
  assert p.evaluate('document.documentElement.scrollWidth')<=390;p.screenshot(path='web-two.png',full_page=True)
  # trouble in one account keeps its meetings and still updates the other
- cancelled+=['work down','Lena call'];p.evaluate('refresh()');p.wait_for_function("syncText.startsWith('me@work.com: ')");assert names()==['Lena call','Work review']
+ cancelled+=['work down','Lena call'];p.evaluate('refresh()');p.wait_for_function("syncText.startsWith('me@work.com: ')");assert names()==['Work review'],names()
  cancelled.remove('work down');p.evaluate('refresh()');p.wait_for_function("!db.some(e=>e.name==='Lena call')");cancelled.remove('Lena call')
  # after a reload each account takes one tap, and nothing disappears while waiting
  p.evaluate('refresh()');p.wait_for_function('db.length===2');p.reload();assert names()==['Lena call','Work review']
- p.click('text=Sync now');p.wait_for_function("syncText==='Got it. Tap Sync now for me@work.com.'");assert names()==['Lena call','Work review']
+ p.click('text=Sync now');p.wait_for_function("syncText==='Got it. Tap Sync now for me@work.com.'");assert names()==['Lena call','Work review'],names()
+ # a shared meeting that moves shows once, at its new time, before the second account is synced
+ moved[0]=15;p.evaluate('refresh()');p.wait_for_function("db.filter(e=>e.name==='Lena call').length===1&&db.find(e=>e.name==='Lena call').start==="+str(int(began.timestamp()*1000)+45*60000));assert names()==['Lena call','Work review'],names();moved[0]=0;p.evaluate('refresh()')
  p.click('text=Sync now');p.wait_for_function("syncText.startsWith('That was me@x.com')")
  p.evaluate("window.pick='W'");p.click('text=Sync now');p.wait_for_function("syncText.startsWith('Last checked')");assert p.evaluate('asks.length')==3
  p.on('dialog',lambda d:d.accept());p.evaluate("document.querySelector('#calendars').closest('details').open=true")

@@ -86,7 +86,8 @@ async function accountMeetings(account,mine){
  return lists.flatMap(l=>l.items||[]).map(raw=>googleMeeting(raw,mine)).filter(Boolean)
 }
 // All accounts become one list. The same meeting in two accounts is one flower.
-// An account that needs a tap, or has trouble, keeps the meetings it already brought in.
+// An account that needs a tap, or has trouble, keeps the meetings it already brought in,
+// unless an up-to-date account shared that meeting and says it moved or was cancelled.
 async function allMeetings(){
  const accounts=googleAccounts(),mine=new Set(accounts.map(a=>norm(a.email))),rows=new Map(),kept=[]
  const saved=email=>db.filter(a=>a.gid&&!a.done&&(a.from||[accounts[0].email]).includes(email))
@@ -98,7 +99,9 @@ async function allMeetings(){
   if(r.status==='fulfilled'&&r.value)r.value.forEach(m=>add(m,email))
   else{kept.push(email);if(r.status==='rejected')googleTrouble=email+': '+said(r.reason)}
  })
- for(const email of kept)saved(email).forEach(m=>add(m,email))
+ const gone=m=>!rows.has(m.gid)&&(m.from||[]).some(e=>!kept.includes(e)&&accounts.some(a=>a.email===e))
+ const waiting=kept.map(email=>[email,saved(email).filter(m=>!gone(m))])
+ for(const [email,list] of waiting)list.forEach(m=>add(m,email))
  if(kept.length<accounts.length)localStorage.setItem('peaceout.sync.v1',String(now()))
  return [...rows.values()]
 }
