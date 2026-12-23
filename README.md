@@ -1,4 +1,33 @@
-﻿# Flower Clock
+# Peace Out
+
+**A free desktop companion for intentional meetings.** A water lily opens before a meeting, a locally stored thought returns before the next conversation with the same people, and each meeting becomes part of a botanical herbarium.
+
+- [Try the web app](https://peaceout.vercel.app)
+- [Download the Windows x64 beta](https://peaceout.vercel.app/download)
+- [Pranjal Suthar](https://www.linkedin.com/in/sutharpranjal/) · work@pranjalsuthar.com
+
+## Current release (0.1.0)
+
+The desktop and web editions share the notebook in `edition/`. The browser version supports manual reminders and individual calendar-file import while the page is open. The Windows tray app can optionally read Google Calendar using your own desktop OAuth client. Notes, guests and preferences stay on the device. The setup is unsigned. See the download page for setup and verification instructions.
+
+### Build the release
+
+Requires Python 3 with Pillow, Node.js/npm, Rust with the Windows MSVC toolchain, the Windows prerequisites for Tauri and WebView2.
+
+1. Install the repository's frontend dependencies with `npm ci` from this directory.
+2. Install Pillow in your Python environment if necessary.
+3. Run `powershell -File edition/release_windows.ps1` (from Windows). The unsigned installer is in `edition/windows/Peace-Out-Setup.exe`. The static website and approved installer download are assembled in `edition/peace-out-release/`.
+4. For a web-only local copy, run `python edition/build.py` and open `edition/Peace-Out.html`. The self-contained HTML embeds the creator's final intro and approved flower artwork.
+
+### Test
+
+The desktop build runs the Rust unit tests. Optional browser tests use Python Playwright with Chromium. After building the HTML, change into the edition directory and run `python once_test.py`, `python people_test.py` and `python desktop_test.py`.
+
+The original Flower Clock development notes follow for context.
+
+---
+
+# Flower Clock (earlier development notes)
 
 A small flower on the edge of your screen that follows your workday.
 It is inspired by Carl Linnaeus's floral clock (*Philosophia Botanica*, 1751),

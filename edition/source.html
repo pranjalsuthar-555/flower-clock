@@ -1,0 +1,68 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta name="theme-color" content="#2B59C3"><title>Peace Out | A flower for your next call</title>
+<style>
+@font-face{font-family:Book;src:url(@book@)}@font-face{font-family:Title;src:url(@title@)}
+*{box-sizing:border-box}body{--ink:#1b2140;--sky:#2b59c3;--pink:#f4b6c8;--paper:#f6f1e7;margin:0;color:var(--ink);font:18px/1.28 Book;background-color:var(--sky);background-image:linear-gradient(#ffffff14 1px,transparent 1px),linear-gradient(90deg,#ffffff14 1px,transparent 1px);background-size:12px 12px}
+main{width:min(710px,88%);margin:5vh auto 20px;background:var(--pink);border:2px solid var(--ink);padding:13px;border-radius:20px;box-shadow:5px 6px var(--ink);position:relative}
+header,article{background:var(--paper);padding:16px 22px;border:2px solid;border-radius:10px}header{position:relative;margin-bottom:10px}header:before,header:after{content:"";position:absolute;width:10px;height:32px;bottom:-24px;background:white;border:2px solid;border-radius:8px;left:9%}header:after{left:89%}
+h1,h2,button,.btn,strong{font:24px/1.1 Title;margin:0}h1{font-size:50px;letter-spacing:-2px;color:var(--sky)}h2{font-size:30px;margin:5px 0}p{margin:8px 0}small,footer{font-size:15px}button,.btn{display:inline-block;background:white;color:var(--ink);border:2px solid;font-size:18px;padding:8px 14px;border-radius:6px;cursor:pointer;box-shadow:2px 2px var(--ink);text-decoration:none}button:hover,.btn:hover,[aria-current=true]{background:var(--pink)}button:active{transform:translate(2px,2px);box-shadow:none}.go{background:var(--sky);color:white;border-color:var(--ink)}.go:hover{color:var(--ink)}
+.row,nav,form{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.spread{justify-content:space-between}nav{position:absolute;top:90px;right:-47px;flex-direction:column;gap:5px}nav button{writing-mode:vertical-rl;border-radius:0 10px 10px 0;padding:12px 9px}
+canvas{display:block;width:100%;aspect-ratio:2;image-rendering:pixelated;border:2px solid var(--ink);margin:10px 0 5px;background:var(--sky);touch-action:pan-y}article{padding:22px;overflow-wrap:anywhere}footer{text-align:center;color:white;margin:20px auto;width:90%}a{color:inherit}input,textarea{width:100%;padding:8px;font:17px Book;border:1px solid;border-radius:3px;background:white;color:inherit}label{flex:1;min-width:140px}textarea{resize:vertical}form{margin:10px 0}section{border-top:2px dotted;padding:12px 0;margin-top:10px}.leaf{color:var(--sky)}#status{font:17px Title}#hint{font-size:16px}summary{cursor:pointer}aside{margin:12px 0;padding-left:12px;border-left:5px solid var(--pink)}[hidden]{display:none}
+@media(max-width:850px){main{width:95%;margin-top:16px;padding:7px}nav{position:static;flex-direction:row;margin:0 0 7px;justify-content:center}nav button{writing-mode:horizontal-tb;border-radius:6px;font-size:16px;padding:7px}header,article{padding:15px 12px}h1{font-size:38px}body{font-size:17px}#status{font-size:15px}}
+.bud{background:transparent;text-align:center;overflow:hidden}.bud canvas{width:360px;height:180px;margin:0 -40px;cursor:pointer;background:transparent;border:none}.bud button{font-size:16px}#calendars label{display:block;margin:8px 0}#calendars input{width:auto;margin-right:8px}details{padding:8px 0}#sync{display:block;color:var(--sky)}details[open]{border-bottom:1px solid}#calendars strong{display:block;margin-bottom:8px}
+#guide{background:var(--paper);color:var(--ink);width:min(510px,94vw);max-height:92dvh;padding:18px;border:3px solid var(--ink);outline:6px solid var(--pink);border-radius:12px;overflow-wrap:anywhere}
+#guide::backdrop{background:#1b2140b8}#guide small{display:block;margin-top:16px}#guide strong{color:var(--sky)}#guide canvas{max-height:32vh;object-fit:contain}#guide h2{outline:none}#guide textarea{display:block;margin:6px 0}#guide aside{margin:14px 0}
+@media(max-width:500px){#guide{padding:12px;font-size:16px}#guide button{font-size:16px;padding:8px}}
+@media(prefers-reduced-motion:no-preference){
+@keyframes unfold{from{opacity:.3;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+#page>h2,#guide>h2,#guide>aside{animation:unfold .24s ease-out}
+nav button{transition:transform .16s ease}nav button:hover{transform:translateX(3px)}
+}
+details{margin-top:6px}summary{color:var(--sky)}#guide canvas{height:auto;max-height:none}#example .row{margin-top:10px}button,.btn{min-height:40px}
+@media(max-width:540px){nav{gap:5px}nav button{flex:1;padding:8px 3px;font-size:15px}header>.row:first-child{gap:4px}header>.row:first-child .row{width:100%;justify-content:space-between}#guide{max-height:90dvh}button,.btn{min-height:44px}#guide canvas{touch-action:manipulation}input,textarea{font-size:17px}}
+@media(max-width:540px){#guide strong{font-size:17px}#guide h2{font-size:23px}#guide #leave{font-size:14px}#guide>.row.spread{gap:4px}}
+body:not(.bud){padding-bottom:env(safe-area-inset-bottom)}
+@media(max-width:540px){main{margin-top:8px}header>.row:first-child .row{display:contents}header #status{order:3;flex-basis:100%;font-size:14px}header,article{padding:13px 10px}article h2{font-size:24px}form label{min-width:0;flex-basis:100%}input{min-width:0;max-width:100%}footer,summary,small{line-height:1.4}#hint,#date{font-size:14px}.row{gap:8px}}
+.wide{flex-basis:100%}.wide small{display:block;margin-top:4px}select{width:100%;padding:9px;background:white;font:17px Book;color:var(--ink)}h3{margin:16px 0 5px;color:var(--sky)}.thought{white-space:pre-wrap}.shelves{margin:12px 0}.person,.petal{display:flex;align-items:center;gap:10px;width:100%;text-align:left;overflow-wrap:anywhere}.person img,.petal img{width:54px;image-rendering:pixelated}.person small{font-family:Book}.strip{display:flex;gap:10px;overflow-x:auto;padding:4px 4px 12px}.petal{flex:0 0 106px;flex-direction:column;text-align:center;font:15px Book}.petal[aria-pressed=true]{background:var(--pink)}.entry strong{font-size:20px}.entry button{font-size:16px}.entry .row{gap:8px}.person span{min-width:0}
+@media(max-width:540px){header h1{font-size:32px}header button{font-size:14px;padding:7px}header>.row:first-child{align-items:center}#status{margin-top:5px}}
+#peace-settings,#peace-intro{color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:12px;width:min(480px,92vw);max-height:90dvh;padding:18px;box-shadow:5px 5px var(--ink)}
+#peace-settings::backdrop,#peace-intro::backdrop{background:#1b2140c9}
+.peace-option{display:flex;gap:12px;align-items:center;margin-top:16px;font-weight:bold}.peace-option input{width:24px;height:24px;accent-color:var(--sky)}#peace-settings small{display:block;margin:5px 0 14px}
+#peace-intro{background:#f4b6c8;padding:9px;text-align:center}
+.intro-stage{overflow:hidden;position:relative;isolation:isolate;min-height:300px;padding:20px 6px;background:linear-gradient(170deg,#18265c 0%,#2b59c3 43%,#ec9cc7 69%,#f6f1e7 100%);color:white;border:2px solid var(--ink)}
+.intro-rays{position:absolute;z-index:-1;inset:0;background:repeating-conic-gradient(from 4deg at 50% 55%,transparent 0deg 7deg,#ffffff25 8deg 8.5deg,transparent 10deg 16deg)}
+.intro-stage img{width:min(200px,65%);height:auto;display:block;margin:0 auto;image-rendering:pixelated;filter:drop-shadow(0 6px 0 #1b214047)}
+.intro-stage h1{font-size:48px;color:var(--ink);text-shadow:2px 2px var(--paper)}.intro-line{font:29px Title;display:block}.intro-stage small{color:var(--ink);font-weight:bold}
+#intro-continue{margin:10px 0 2px}.bud #label{max-width:215px;font-size:14px;line-height:1.25;min-height:40px;max-height:58px;overflow:hidden}
+@media(prefers-reduced-motion:no-preference){@keyframes float-in{from{transform:translateY(30px) scale(.75);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}@keyframes rotate-rays{from{transform:rotate(-8deg) scale(1.3)}to{transform:rotate(9deg) scale(1.3)}}.intro-stage img{animation:float-in 1.25s ease-out both}.intro-stage h1{animation:float-in .7s .85s ease-out both}.intro-rays{animation:rotate-rays 4.2s ease-out both}}
+#peace-intro .intro-stage{min-height:0;aspect-ratio:1;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;padding:14px;background:var(--sky)}
+.intro-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+#peace-intro .intro-title{margin-top:0;text-shadow:2px 2px var(--ink);color:white;font-size:clamp(28px,7vw,50px);line-height:1.1}
+#peace-intro .intro-kicker{margin-bottom:auto;align-self:center;background:#1b2140d4;border-radius:4px;padding:7px 12px;font-size:18px;color:white}
+#peace-intro .intro-caption{color:white;text-shadow:1px 2px var(--ink);font-size:18px;font-weight:bold}
+#peace-intro .intro-video{z-index:-1}#peace-intro .row{justify-content:center}
+#peace-intro #intro-start,#peace-intro #intro-mute{font-size:16px}.intro-progress{font-size:15px;margin:5px 0;color:var(--ink)}
+.bud.calm canvas{height:147px;width:294px;margin:0 -7px}
+.bud.calm #label{max-width:219px;max-height:87px;min-height:44px;font-family:Book;font-size:16px;overflow-wrap:anywhere}
+#peace-intro.intro-playing::backdrop{background:#1b2140}
+#peace-intro.intro-playing{width:min(510px,94vw);padding:0;border:0;outline:none;box-shadow:none;background:transparent;border-radius:0}
+#peace-intro.intro-playing .intro-stage{border:0;padding:0}
+#peace-intro.intro-playing #intro-mute{position:absolute;bottom:10px;right:10px;z-index:2;width:44px;height:44px;border-radius:50%;padding:0;background:#1b2140b3;color:white;border:1px solid #ffffffa0;box-shadow:none}
+/* Embed the opening in the familiar notebook frame. */
+main.intro-active{width:min(480px,94%);margin:5vh auto;padding:9px}
+main.intro-active > :not(#peace-intro){display:none}
+main.intro-active + footer{visibility:hidden}
+#peace-intro,#peace-intro.intro-playing{margin:0;width:100%;max-height:none;padding:0;border:0;outline:none;background:transparent;box-shadow:none;border-radius:8px}
+#peace-intro .intro-stage,#peace-intro.intro-playing .intro-stage{width:100%;border:2px solid var(--ink);border-radius:7px;padding:0;aspect-ratio:1}
+#peace-intro #intro-controls{margin-top:9px;padding:8px;background:var(--paper);border:2px solid var(--ink);border-radius:7px}
+#peace-intro .intro-stage.reduced-motion{background-image:url('@introPoster@');background-size:cover;background-position:center}
+#peace-intro .intro-stage.reduced-motion video{visibility:hidden}
+</style>
+<main><nav id=tabs></nav><header><div class="row spread"><h1>peace out.</h1><div class=row><span id=status></span><button onclick="startTour()">How it works</button><button onclick="peaceSettings()" aria-label="Settings">Settings</button></div></div>
+<canvas width=320 height=160 aria-label="A pixel water lily against a stitched blue sky"></canvas>
+<div class="row spread"><span id=hint></span><small id=date></small></div></header>
+<article id=page></article></main>
+<footer>Free to keep. Made in India by <a href="https://www.linkedin.com/in/sutharpranjal/" target=_blank rel=noopener>Pranjal Suthar</a><br>Have a ritual you’d like me to design? <a href="mailto:work@pranjalsuthar.com">work@pranjalsuthar.com</a></footer>
+<template id="intro-media"><video class="intro-video" src="@introVideo@" poster="@introPoster@" playsinline preload="metadata" aria-label="Peace Out opening film"></video></template>
+<script>const flowers=@flowers@;
+@app@
+</script></html>

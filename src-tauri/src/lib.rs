@@ -511,3 +511,8 @@ pub fn run() {
         .run(tauri::generate_context!())
         .expect("error while running Flower Clock");
 }
+
+#[cfg(feature = "notebook")]
+mod notebook;
+#[cfg(feature = "notebook")]
+pub use notebook::run_notebook;

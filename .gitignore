@@ -49,3 +49,27 @@ references/
 # Python leftovers
 __pycache__/
 *.pyc
+
+# Desktop and web release source. Generated artifacts and personal asset drafts remain local.
+/edition/*
+!/edition/affirmations.js
+!/edition/build.py
+!/edition/garden.js
+!/edition/people.js
+!/edition/peace.js
+!/edition/phone.js
+!/edition/tour.js
+!/edition/source.html
+!/edition/intro-user-cut.mp4
+!/edition/intro-user-poster.jpg
+!/edition/release.py
+!/edition/windows.ps1
+!/edition/release_vercel.py
+!/edition/release_windows.ps1
+!/edition/once_test.py
+!/edition/people_test.py
+!/edition/desktop_test.py
+!/edition/timing_test.py
+!/edition/tour_test.py
+
+/sky-check.png

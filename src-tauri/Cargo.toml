@@ -40,3 +40,6 @@ lto = true
 opt-level = 3
 panic = "abort"
 strip = true
+
+[features]
+notebook = ["tauri/custom-protocol"]

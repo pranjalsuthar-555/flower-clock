@@ -368,6 +368,14 @@ pub struct Attendee {
 /// a meeting. They are kept only in the notes file on this computer, never sent anywhere.
 #[derive(Deserialize, Debug)]
 pub struct RawEvent {
+    #[serde(default, rename="attendeesOmitted")]
+    pub incomplete: bool,
+    pub description: Option<String>,
+    #[serde(rename = "conferenceData")]
+    pub conference: Option<serde_json::Value>,
+    #[serde(rename = "hangoutLink")]
+    pub meet: Option<String>,
+    pub location: Option<String>,
     pub id: String,
     #[serde(rename = "iCalUID")]
     pub ical_uid: Option<String>,
@@ -404,10 +412,10 @@ pub async fn list_events(
         .append_pair("timeMin", from)
         .append_pair("timeMax", to)
         .append_pair("maxResults", "250")
-        // we ask for no descriptions or links: only the title, times and who is invited
+        // Scan descriptions for recognized video links. Do not store the description.
         .append_pair(
             "fields",
-            "items(id,iCalUID,status,eventType,summary,start,end,attendees(self,responseStatus,displayName,email))",
+            "items(id,iCalUID,status,eventType,summary,description,hangoutLink,conferenceData(entryPoints(entryPointType,uri)),location,start,end,attendeesOmitted,attendees(self,responseStatus,displayName,email))",
         );
     let reply = reqwest::Client::new().get(url).bearer_auth(&token).send().await?;
     if reply.status() == reqwest::StatusCode::UNAUTHORIZED {
