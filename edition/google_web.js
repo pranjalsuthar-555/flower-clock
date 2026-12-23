@@ -20,7 +20,7 @@ function loadGoogle(){
   const tag=document.createElement('script')
   tag.src='https://accounts.google.com/gsi/client'
   tag.onload=ok
-  tag.onerror=()=>{googleScript=null;tag.remove();no(Error('Could not reach Google. Check your connection or ad blocker, then try again.'))}
+  tag.onerror=()=>{googleScript=null;tag.remove();no(Error(say('googleOffline')))}
   document.head.append(tag)
  })
 }
@@ -32,24 +32,24 @@ async function askGoogle(email){
   oauth.initTokenClient({
    client_id:webClientId,scope:googleScopes.join(' '),login_hint:email,
    callback:r=>{
-    if(r.error)return no(Error(r.error==='access_denied'?'No calendar access given. You can still add meetings yourself.':'Google said: '+r.error))
-    if(!oauth.hasGrantedAllScopes(r,...googleScopes))return no(Error('Tick both calendar boxes in the Google window so your flower can see your meetings.'))
+    if(r.error)return no(Error(r.error==='access_denied'?say('googleDenied'):say('googleSaid',{why:r.error})))
+    if(!oauth.hasGrantedAllScopes(r,...googleScopes))return no(Error(say('googleBoxes')))
     ok({value:r.access_token,until:now()+(Number(r.expires_in)-60)*1000})
    },
-   error_callback:e=>no(Error(e.type==='popup_closed'?'Google window closed. Try again anytime.':'Your browser blocked the Google window. Allow pop-ups here and try again.'))
+   error_callback:e=>no(Error(say(e.type==='popup_closed'?'googleClosed':'googlePopup')))
   }).requestAccessToken({prompt:email?'':'select_account'})
  })
  const all=await googleCalendars(pass),main=all.find(c=>c.primary)
- if(!main)throw Error('Could not tell which Google account this is.')
- if(email&&main.id!==email)throw Error('That was '+main.id+'. Tap Sync now and pick '+email+'.')
+ if(!main)throw Error(say('googleUnknown'))
+ if(email&&main.id!==email)throw Error(say('googleWrong',{picked:main.id,email}))
  googlePasses.set(main.id,pass)
  return {email:main.id,all}
 }
 async function googleGet(pass,path,query){
- if(!(pass?.until>now()))throw Error('Tap Sync now to refresh this account.')
+ if(!(pass?.until>now()))throw Error(say('googleExpired'))
  const r=await fetch('https://www.googleapis.com/calendar/v3/'+path+'?'+new URLSearchParams(query),{headers:{Authorization:'Bearer '+pass.value}})
- if(r.status===401){pass.until=0;throw Error('Tap Sync now to refresh this account.')}
- if(!r.ok)throw Error('Google would not show this calendar right now. Try again in a minute.')
+ if(r.status===401){pass.until=0;throw Error(say('googleExpired'))}
+ if(!r.ok)throw Error(say('googleBusy'))
  return r.json()
 }
 async function googleCalendars(pass){
@@ -131,15 +131,18 @@ async function webCalendar(command,args={}){
 function calendarCall(command,args){return native?invoke(command,args):webCalendar(command,args)}
 function lastSync(){
  const t=Number(localStorage.getItem('peaceout.sync.v1'))
- return t?'Last checked '+day(t)+' '+time(t)+'. Tap Sync now for the latest.':'Tap Sync now to bring in your meetings.'
+ return t?say('syncSaved',{day:day(t),time:time(t)}):say('syncFirst')
 }
 // Browsers allow one Google window per tap, so each account gets its own tap.
 function webSynced(){
  const stale=staleAccounts()
  if(googleTrouble)return googleTrouble
- if(!googleAccounts().length)return 'No Google account connected.'
- if(stale.length)return (stale.length<googleAccounts().length?'Got it. ':'')+'Tap Sync now for '+stale[0].email+(stale.length>1?' ('+stale.length+' to go).':'.')
- return 'Last checked '+time(now())+' / next '+webDays+' days'
+ if(!googleAccounts().length)return say('syncNobody')
+ if(stale.length){
+  const some=stale.length<googleAccounts().length,more=stale.length>1
+  return say(some?(more?'syncTapNextMore':'syncTapNext'):(more?'syncTapMore':'syncTap'),{email:stale[0].email,count:stale.length})
+ }
+ return say('syncDone',{time:time(now()),days:webDays})
 }
 function startWeb(){
  if(!webGoogle())return

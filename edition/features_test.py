@@ -128,6 +128,13 @@ with sync_playwright() as w:
  assert p.evaluate('googleAccounts().length')==1 and names()==['Lena call'];p.click('text=Sync now');p.wait_for_function("db[0].from?.[0]==='me@x.com'")
  p.evaluate("document.querySelector('#calendars').closest('details').open=true");p.click('text=Disconnect')
  p.wait_for_function("db.length===0&&window.revoked&&!localStorage.getItem('peaceout.google.v1')")
+ # one vibe a day: same all day, new tomorrow, gone when a meeting is near, and no unfilled words anywhere
+ p=open_page(here);first=p.inner_text('#vibe');p.reload();assert p.inner_text('#vibe')==first and p.evaluate("affirmations.some(a=>document.querySelector('#vibe').innerText.includes(a))")
+ p.clock.set_fixed_time(D.datetime.now()+D.timedelta(days=1));p.evaluate("render()");assert p.inner_text('#vibe')!=first
+ p=open_page(here)
+ for step in ["go('Arrange')","go('Herbarium')","go('Herbarium');mode('person')","go('Today');editing=true;render()","db.push({name:'Near',start:Date.now()+6e5,end:Date.now()+12e5,place:'Room 1',people:[{id:'name:mina',label:'Mina'}],url:'https://zoom.us/j/1'});save();go('Today')","db[0].end=Date.now()-1;db[0].start-=9e6;save();go('Today')","finish(true)","go('Herbarium');mode('person');historyFor('name:mina')","peaceSettings()"]:
+  p.evaluate('()=>{'+step+'}');page=p.inner_text('body');assert 'undefined' not in page and not re.search(r'\{\w+\}',page),(step,page)
+  assert not p.locator('#vibe').count()
  # without a client ID there is no dead button
  assert open_page(here).locator('text=Connect Google Calendar').count()==0
  assert not errors,errors

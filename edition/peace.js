@@ -5,23 +5,12 @@ function readPeacePrefs(){
  try{return {...peacePrefs,...JSON.parse(localStorage.getItem(peaceKey)||'{}')}}catch{return peacePrefs}
 }
 peacePrefs=readPeacePrefs()
-const affirmations=[
- 'Unclench your jaw, bestie.', 'You can move at your own pace.', 'Currently peacemaxxing.',
- 'Your inbox can wait a minute.', 'A little space goes a long way.', 'Shoulders down, homie.',
- 'Make room for the good stuff.', 'Soft heart. Strong boundaries.', 'One thing at a time.',
- 'You can pause between things.', 'No need to rush your bloom.', 'Even flowers need downtime.',
- 'A deep breath is free.', 'Keep your peace. Keep your word.', 'Less doomscrolling, more blooming.',
- 'Clock out when it is time.', 'You are allowed to be a beginner.', 'Past you came through.',
- 'Drink some water, homie.', 'Let the small win count.', 'Make space for a little joy.',
- 'Your calendar is not your personality.', 'You deserve a moment of quiet.', 'Easy does it.',
- 'Take a look at the sky.', 'A pause is part of the day.', 'Rest looks good on you.',
- 'You can do one thing well.', 'Be kind to future you.', 'Leave room for the unexpected.',
- 'New conversation, fresh start.', 'A little grace for yourself.', 'Keep it gentle today.',
- 'Your best changes day to day.', 'Let go of the tiny stuff.', 'Find your feet. Then go.',
- 'A calm minute, on the house.', 'Peace is a practice, homie.', 'Presence over perfection.',
- 'Let the day take its shape.', ...freshAffirmations
-]
-affirmations.splice(0,affirmations.length,...new Set(affirmations))
+// One vibe a day, the same all day. 97 steps through the list, so neighbours never follow each other.
+function dailyVibe(){
+ if(!affirmations.length)return ''
+ const today=Math.floor((now()-new Date(now()).getTimezoneOffset()*60000)/86400000)
+ return '<aside id=vibe><small>'+say('dailyTitle')+'</small><br>'+esc(affirmations[today*97%affirmations.length])+'</aside>'
+}
 let affirmationUntil=0,affirmationText='',nextAffirmation=Date.now()+randomGap()
 function randomGap(){return (30+Math.random()*60)*60000}
 const deckKey='peaceout.affirmationDeck.v2'
@@ -93,7 +82,7 @@ function peaceSettings(){
  if(document.getElementById('peace-settings'))return
  const modal=document.createElement('dialog')
  modal.id='peace-settings';modal.setAttribute('aria-labelledby','peace-title')
- modal.innerHTML='<div class="row spread"><h2 id="peace-title">Make it yours</h2><button id="close-peace">Done</button></div><p>Choose how your little flower keeps you company.</p><label class="peace-option"><input id="peace-sounds" type="checkbox"> Flower sounds</label><small>A soft chime when a flower opens or you save a thought.</small>'+(native?'<label class="peace-option"><input id="peace-affirmations" type="checkbox"> Desktop affirmations</label><small>Over 200 messages, shuffled without repetition. 9 am–6 pm, every 30–90 minutes when free.</small><button id="preview-affirm">Preview affirmation</button>':'<p><small>Desktop affirmations are available in the Windows app.</small></p>')+(native?'<label class="peace-option"><input id="peace-autostart" type="checkbox"> Start with Windows</label><small>Opens quietly in the tray, so your flower never misses a meeting.</small>':'')+'<h3>Your notes</h3><small>They live only '+(native?'on this PC':'in this browser')+'. Keep a copy somewhere safe. It holds names and notes, so treat it as private.</small><div class=row><button id="backup">Save a copy</button><button id="restore">Bring back a copy</button><input id="restore-file" type="file" accept=".json" aria-label="Notes copy" hidden></div><small id="backup-said" role="status"></small>'
+ modal.innerHTML='<div class="row spread"><h2 id="peace-title">'+say('settingsTitle')+'</h2><button id="close-peace">'+say('done')+'</button></div><p>'+say('settingsText')+'</p><label class="peace-option"><input id="peace-sounds" type="checkbox"> '+say('sounds')+'</label><small>'+say('soundsHelp')+'</small>'+(native?'<label class="peace-option"><input id="peace-affirmations" type="checkbox"> '+say('vibes')+'</label><small>'+say('vibesHelp')+'</small><button id="preview-affirm">'+say('vibesPreview')+'</button>':'<p><small>'+say('vibesWeb')+'</small></p>')+(native?'<label class="peace-option"><input id="peace-autostart" type="checkbox"> '+say('autostart')+'</label><small>'+say('autostartHelp')+'</small>':'')+'<h3>'+say('notesTitle')+'</h3><small>'+say(native?'notesHelpWindows':'notesHelp')+'</small><div class=row><button id="backup">'+say('copySave')+'</button><button id="restore">'+say('copyRestore')+'</button><input id="restore-file" type="file" accept=".json" aria-label="Notes copy" hidden></div><small id="backup-said" role="status"></small>'
  document.body.append(modal)
  $('peace-sounds').checked=peacePrefs.sounds
  $('peace-sounds').onchange=ev=>changePeace('sounds',ev.target.checked)
@@ -107,7 +96,7 @@ function peaceSettings(){
   invoke('autostart').then(on=>{auto.checked=!!on}).catch(()=>{})
   auto.onchange=()=>invoke('set_autostart',{on:auto.checked}).catch(e=>{auto.checked=!auto.checked;alert(said(e))})
  }
- $('backup').onclick=()=>saveBackup().then(s=>{$('backup-said').textContent=s},e=>{$('backup-said').textContent='Could not save a copy. '+said(e)})
+ $('backup').onclick=()=>saveBackup().then(s=>{$('backup-said').textContent=s},e=>{$('backup-said').textContent=say('copyProblem',{why:said(e)})})
  $('restore').onclick=()=>$('restore-file').click()
  $('restore-file').onchange=ev=>restoreBackup(ev.target.files[0]).then(s=>{$('backup-said').textContent=s},e=>{$('backup-said').textContent=said(e)})
  $('close-peace').onclick=()=>modal.close()
@@ -116,16 +105,16 @@ function peaceSettings(){
 }
 async function saveBackup(){
  const text=JSON.stringify({app:'peace-out',version:1,saved:new Date().toISOString(),meetings:db.filter(e=>!e.hidden)},null,1)
- if(native)return 'Saved to '+await invoke('save_backup',{text})
+ if(native)return say('copySavedTo',{path:await invoke('save_backup',{text})})
  await sendFile(new Blob([text],{type:'application/json'}),'peace-out-notes-'+new Date().toISOString().slice(0,10)+'.json')
- return 'Copy saved. Look in your downloads.'
+ return say('copySaved')
 }
 // Adds what is missing and never overwrites a note that is already here.
 async function restoreBackup(file){
  if(!file)return ''
  let copy
  try{copy=JSON.parse(await file.text())}catch{}
- if(copy?.app!=='peace-out'||!Array.isArray(copy.meetings))throw Error('That file is not a Peace Out copy.')
+ if(copy?.app!=='peace-out'||!Array.isArray(copy.meetings))throw Error(say('copyWrong'))
  const text=(v,n)=>typeof v==='string'?v.slice(0,n):'',spot=v=>Number.isFinite(v)?v:undefined
  let added=0
  for(const m of copy.meetings){
@@ -140,8 +129,10 @@ async function restoreBackup(file){
   db.push(e);added++
  }
  save();if(!$('note'))render()
- return added?'Welcome back. '+added+(added===1?' meeting':' meetings')+' returned.':'Everything in that copy is already here.'
+ return say(added>1?'copyBack':added?'copyBackOne':'copyNothing',{count:added})
 }
+// release_vercel.py turns this on: the public website has its own privacy page.
+const website=false
 function peaceIntro(){
  if($('peace-intro'))return
  try{if(localStorage.getItem('peaceout.intro.v2')){firstVisit();return}}catch{}
@@ -150,7 +141,7 @@ function peaceIntro(){
  book.classList.add('intro-active')
  modal.setAttribute('role','region')
  modal.id='peace-intro';modal.setAttribute('aria-label','Welcome to Peace Out')
- modal.innerHTML='<div class="intro-stage"><button id="intro-mute" hidden type="button" aria-label="Mute theme" title="Mute theme">🔊</button><button id="intro-skip" hidden type="button">Skip</button></div><div id="intro-controls"><p>A flower blooms before your meeting, and brings back what you promised last time.</p><div class="row"><button id="intro-start" class="go">Start Peace Out ♫</button><button id="intro-pass" type="button">Skip the film</button></div></div>'
+ modal.innerHTML='<div class="intro-stage"><button id="intro-mute" hidden type="button" aria-label="Mute theme" title="Mute theme">🔊</button><button id="intro-skip" hidden type="button">'+say('introSkip')+'</button></div><div id="intro-controls"><p>'+say('tagline')+'</p>'+(website?'<p><small>'+say('introCalendar')+' <a href="./privacy.html">'+say('introPrivacy')+'</a></small></p>':'')+'<div class="row"><button id="intro-start" class="go">'+say('introStart')+'</button><button id="intro-pass" type="button">'+say('introPass')+'</button></div></div>'
  book.append(modal)
  const media=$('intro-media').content.cloneNode(true)
  modal.querySelector('.intro-stage').prepend(media)

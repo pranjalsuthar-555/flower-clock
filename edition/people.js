@@ -13,15 +13,15 @@ function guests(text){
   const pair=token.match(/^(.+?)\s*<([^<>]+)>$/)
   const value=norm(pair?pair[2]:token)
   const email=/^[^\s<>@]+@[^\s<>@]+$/.test(value)
-  if((pair||/[@<>]/.test(token))&&!email)throw Error('Check the email. Try Mina <mina@example.com> or just Mina.')
+  if((pair||/[@<>]/.test(token))&&!email)throw Error(say('emailProblem'))
   const id=email?value:'name:'+value
   list.set(id,pair?{id,label:pair[1].trim()}:known.get(id)||{id,label:token})
  }
  return [...list.values()]
 }
 function guestInput(){
- return '<label class=wide>Who are you meeting? (optional)<input name=people id=people placeholder="Mina, Sam or an email" autocomplete=off><small>Separate people with commas. Use email for people with the same name.</small></label>'+
- (contacts().size?'<label class=wide>Or add someone you know<select id=known onchange="addKnown(this)"><option value="">Choose a person</option>'+[...contacts().values()].map(p=>'<option value="'+esc(p.id)+'">'+esc(p.label)+(p.id.includes('@')&&p.id!==p.label?' / '+esc(p.id):'')+'</option>').join('')+'</select></label>':'')
+ return '<label class=wide>'+say('addWho')+'<input name=people id=people placeholder="'+say('addWhoExample')+'" autocomplete=off><small>'+say('addWhoHelp')+'</small></label>'+
+ (contacts().size?'<label class=wide>'+say('addKnown')+'<select id=known onchange="addKnown(this)"><option value="">'+say('addKnownChoose')+'</option>'+[...contacts().values()].map(p=>'<option value="'+esc(p.id)+'">'+esc(p.label)+(p.id.includes('@')&&p.id!==p.label?' / '+esc(p.id):'')+'</option>').join('')+'</select></label>':'')
 }
 function addKnown(el){
  const person=contacts().get(el.value)
@@ -42,9 +42,9 @@ function prior(e){
 function names(e){return (e.people||[]).map(p=>p.label).join(', ')}
 function remember(e){
  const previous=prior(e),who=names(e)
- let out=who?'<p class=leaf>With '+esc(who)+'</p>':''
- if(previous)out+='<aside><b>'+(who?'Last time with '+esc(who):'Last meeting with this title')+'</b><br><small>'+day(previous.start)+' / '+esc(previous.name)+'</small><p class=thought>'+esc(previous.note)+'</p></aside>'
- if(e.people?.length===1&&!e.incomplete)out+=btn('Our conversations','ourHistory()')
+ let out=who?'<p class=leaf>'+say('withPeople',{who:esc(who)})+'</p>':''
+ if(previous)out+='<aside><b>'+(who?say('lastTimeWith',{who:esc(who)}):say('lastTimeTitle'))+'</b><br><small>'+day(previous.start)+' / '+esc(previous.name)+'</small><p class=thought>'+esc(previous.note)+'</p></aside>'
+ if(e.people?.length===1&&!e.incomplete)out+=btn(say('ourConversations'),'ourHistory()')
  return out
 }
 let shelf='day',personId='',picked=null
@@ -67,18 +67,18 @@ function petal(i,label,action,current=false){
 }
 function noteCard(a){
  const i=db.indexOf(a)
- return '<section class=entry><strong>'+esc(a.name)+'</strong><br><small>'+day(a.start)+' / '+time(a.start)+(names(a)?' / '+esc(names(a)):'')+'</small><p class=thought>'+esc(a.note||'Just a flower today.')+'</p><div class=row>'+btn('See day','openDay('+i+')')+btn('Edit note','updateNote('+i+')')+(!a.gid?btn('Edit people','editPeople('+i+')'):'')+btn('Delete','erase('+i+')')+'</div></section>'
+ return '<section class=entry><strong>'+esc(a.name)+'</strong><br><small>'+day(a.start)+' / '+time(a.start)+(names(a)?' / '+esc(names(a)):'')+'</small><p class=thought>'+esc(a.note||say('noNote'))+'</p><div class=row>'+btn(say('seeDay'),'openDay('+i+')')+btn(say('editNote'),'updateNote('+i+')')+(!a.gid?btn(say('editPeople'),'editPeople('+i+')'):'')+btn(say('delete'),'erase('+i+')')+'</div></section>'
 }
 function editPeople(i){
- const a=db[i],text=prompt('People in this meeting, separated by commas. Use emails to distinguish names.',(a.people||[]).map(p=>p.id.startsWith('name:')?p.label:p.id).join(', '))
+ const a=db[i],text=prompt(say('editPeopleAsk'),(a.people||[]).map(p=>p.id.startsWith('name:')?p.label:p.id).join(', '))
  if(text===null)return
  try{a.people=guests(text);a.incomplete=false;save();render()}catch(e){alert(e.message)}
 }
 function archive(){
- let h='<h2>Herbarium</h2><div class="row shelves">'+['day','person'].map(m=>btn('By '+m,"mode('"+m+"')",shelf===m?'go':'')).join('')+'</div>'
+ let h='<h2>'+say('tabHerbarium')+'</h2><div class="row shelves">'+['day','person'].map(m=>btn(say(m==='day'?'byDay':'byPerson'),"mode('"+m+"')",shelf===m?'go':'')).join('')+'</div>'
  const done=sorted().reverse().filter(a=>a.done)
- if(!done.length)return h+'<p>After your first meeting, keep a flower here with or without a note.</p>'
- const search='<input aria-label="Search" placeholder="Find a person, meeting or thought" oninput="filterNotes(this.value)">'
+ if(!done.length)return h+'<p>'+say('herbariumEmpty')+'</p>'
+ const search='<input aria-label="Search" placeholder="'+say('herbariumSearch')+'" oninput="filterNotes(this.value)">'
  if(shelf==='day'){
   h+=search
   for(const date of new Set(done.map(e=>day(e.start)))){
@@ -91,15 +91,15 @@ function archive(){
  const current=people.find(p=>p.id===personId)
  if(!current){
   personId=''
-  if(!people.length)return h+'<p>Open By day and use Edit people on a manual meeting to start a collection.</p>'
+  if(!people.length)return h+'<p>'+say('peopleEmpty')+'</p>'
   return h+search+'<div class=collection>'+people.map(p=>{
    const count=done.filter(a=>a.people?.some(b=>b.id===p.id)).length
-   return '<section><button class=person data-person="'+esc(p.id)+'" onclick="historyFor(this.dataset.person)"><img alt="" src="'+flowers[5]+'"><span>'+esc(p.label)+'<br><small>'+(p.id.includes('@')&&p.label!==p.id?esc(p.id)+'<br>':'')+count+(count===1?' conversation':' conversations')+'</small></span></button></section>'
+   return '<section><button class=person data-person="'+esc(p.id)+'" onclick="historyFor(this.dataset.person)"><img alt="" src="'+flowers[5]+'"><span>'+esc(p.label)+'<br><small>'+(p.id.includes('@')&&p.label!==p.id?esc(p.id)+'<br>':'')+say(count===1?'conversation':'conversations',{count})+'</small></span></button></section>'
   }).join('')+'</div>'
  }
  const entries=historyEntries()
  if(!entries.includes(picked))picked=entries[0]
- return h+'<h3>'+esc(current.label)+'</h3><p>One flower for every conversation. Choose one to revisit it.</p><div class=strip>'+entries.map((a,i)=>petal(i,day(a.start).slice(0,6)+' / '+time(a.start),'showMemory('+db.indexOf(a)+')',a===picked)).join('')+'</div><div id=memory tabindex=-1>'+noteCard(picked)+'</div>'
+ return h+'<h3>'+esc(current.label)+'</h3><p>'+say('personHelp')+'</p><div class=strip>'+entries.map((a,i)=>petal(i,day(a.start).slice(0,6)+' / '+time(a.start),'showMemory('+db.indexOf(a)+')',a===picked)).join('')+'</div><div id=memory tabindex=-1>'+noteCard(picked)+'</div>'
 }
 function invitees(rows){
  const raw=rows.filter(r=>/^(ATTENDEE|ORGANIZER)[:;]/i.test(r)&&!/^ATTENDEE;.*CUTYPE=RESOURCE/i.test(r))

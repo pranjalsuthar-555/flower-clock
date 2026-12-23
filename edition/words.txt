@@ -1,0 +1,490 @@
+# Every word Peace Out shows, in one place. Edit the text after the = sign, save, then build.
+#
+# - Keep the name before the = sign. The app uses it to find the line.
+# - Words in {curly brackets} are filled in by the app. Move them around, but keep them.
+# - Do not use < or > or straight double quotes. Apostrophes are fine.
+# - Lines that start with # are notes for you. The app ignores them.
+# - Voice: a kind, cheeky homie. About one wink per screen. Permissions, privacy and errors stay plain.
+# - The download and privacy pages have their own words, in release_vercel.py.
+
+# ---- First screen ----
+tagline = A flower blooms before your meeting, and brings back what you promised last time.
+introCalendar = Add meetings yourself or connect Google Calendar, read-only.
+introPrivacy = Privacy
+introStart = Let it bloom
+introPass = Skip the film
+introSkip = Skip
+
+# ---- Top bar and footer ----
+howItWorks = How it works
+settings = Settings
+footerFree = Free to keep. Made in India by
+footerWork = Have a ritual you’d like me to design?
+tabToday = Today
+tabArrange = Arrange
+tabHerbarium = Herbarium
+
+# ---- The little status line ----
+statusClear = Peacemaxxing
+statusSoon = In {min}m {sec}s
+statusLive = In bloom
+statusEnded = You made it out
+hintLily = Water lily / {stage} of 6
+hintArrange = Place a stem
+hintPeople = Your conversations
+hintDay = Pressed / {day}
+hintHerbarium = Pressed days
+
+# ---- Today ----
+clearTitle = Calendar clear, homie.
+clearText = Nothing on the books. Add a call or a meet-up, and your lily starts opening ten minutes before.
+dailyTitle = Today’s vibe
+connectGoogle = Connect Google Calendar
+addMeeting = + Add meeting
+syncNow = Sync now
+previewFlower = Preview flower
+join = Join {service}
+joinCall = Join call
+nextUp = Next / {name} at {time}
+where = Where: {place}
+endMeeting = End meeting
+removeReminder = Remove reminder
+remove = Remove
+saveToCalendar = Save to calendar
+saveToCalendarHelp = Import the file in your calendar and check its alert.
+noteLater = Once you’re out, you can leave a note for {name}.
+keepOpen = Keep this tab open to catch the bloom. For alerts when it’s closed, use your calendar.
+keepOpenWindows = The flower pops up above the taskbar, bottom right. Close this window and Peace Out chills in the tray.
+keepOpenPhone = Turn on phone reminders below.
+withPeople = With {who}
+lastTimeWith = Last time with {who}
+lastTimeTitle = Last meeting with this title
+ourConversations = Our conversations
+
+# ---- After a meeting ----
+noteTitle = What’s worth keeping?
+noteHelp = One line or none. Zero judgement.
+noteBox = One promise for next time
+pressFlower = Press flower
+skip = Skip
+
+# ---- Add a meeting ----
+addTitle = Add a meeting
+addName = Meeting or project name
+addNameExample = Book cover review
+addWho = Who are you meeting? (optional)
+addWhoExample = Mina, Sam or an email
+addWhoHelp = Separate people with commas. Use email for people with the same name.
+addKnown = Or add someone you know
+addKnownChoose = Choose a person
+addStart = Local start
+addMinutes = Minutes
+addLink = Video link (optional)
+addPlace = Location or phone (optional)
+addPlaceExample = Studio 2 or a phone number
+addSave = Save meeting
+cancel = Cancel
+addProblem = Almost. It needs a name, a start time in the future, and a link that begins with https (or no link).
+emailProblem = That email looks off. Try mina@example.com, or just Mina.
+
+# ---- Arrange ----
+arrangeHelp = Shoulders down, homie. Pick a stem, then tap the sky or use the arrow keys.
+arrangeSaved = It saves as you go.
+stem = Stem {number}
+savePrint = Save flower print
+backToToday = Back to today
+printPrivate = Flowers for the feed. Notes stay private.
+arrangeEmpty = No stems yet. Survive one meeting first.
+printSaved = Saved to {path}
+printProblem = Could not share the print.
+
+# ---- Herbarium ----
+byDay = By day
+byPerson = By person
+herbariumEmpty = Nothing pressed yet. Your lore starts after the first call.
+herbariumSearch = Find a person, meeting or thought
+noNote = No notes, just vibes.
+seeDay = See day
+editNote = Edit note
+editPeople = Edit people
+delete = Delete
+peopleEmpty = No regulars yet. Open By day and use Edit people on a meeting you added.
+personHelp = One flower per conversation. Tap one for the throwback.
+conversation = {count} conversation
+conversations = {count} conversations
+editNoteAsk = What should pop back up before your next call?
+editPeopleAsk = Who was there? Separate people with commas. Use emails for people with the same name.
+deleteAsk = Remove this meeting and its note?
+
+# ---- Practice tour ----
+tourStep = Practice {step} / 5
+tourSkip = Skip tour
+tourBack = Back
+tour1Title = Hey, homie.
+tour1Text = Let’s run a practice call with Mina. Pick a time. Your real calendar can chill.
+tour1Button = Lock it in
+tour1Call = Book cover with Mina
+tour2Title = Spot the flower
+tour2Text = Keep this tab open. The flower opens over the last ten minutes before a meeting. Here it takes five seconds.
+tour2TextWindows = Look above the clock at the bottom right of your main screen. Tap the flower to open Peace Out.
+tour2Button = And we’re out
+tour2When = Mina at {time}
+tour2Help = Real meetings with a link show a Join button.
+tour2Minutes = {min} min
+tour2Now = It’s go time
+tour3Title = What did you promise?
+tour3Text = Write one line. It pops back up when you meet Mina again, even if the meeting has a new name.
+tour3Box = Your promise to Mina
+tour3Example = Send the pink cover on Friday
+tour3UseExample = Write it for me
+tour4Title = A little room to breathe
+tour4Text = Tap the sky to move the tall flower, or use your arrow keys.
+tour4Help = Every meeting leaves a stem. There’s no wrong way to do this.
+tour4Moved = Ooh, that works. Move it again or keep it.
+tour4Button = Love it, keep it
+tour5Title = Plot twist: Mina’s back
+tour5Text = New project, same Mina. Past you came through. Find every conversation in Herbarium, under By person.
+tour5Call = Launch planning with Mina
+tour5Note = From your book cover call: {note}
+tour5NoNote = You skipped the note. The flower still showed up.
+tour5Button = Let’s go
+tourEndWindows = Close the window and Peace Out keeps running. Double-click its icon near the Windows clock to bring it back. Settings can start it with Windows.
+tourEndGoogle = Your turn: connect Google Calendar or add a meeting in Today.
+tourEnd = Your turn: add a meeting in Today, or import a calendar file.
+
+# ---- The flower on the Windows desktop ----
+budOpen = Open Peace Out
+budPractice = Practice flower
+budNote = Anything worth keeping?
+budSoon = {min} min to go, homie
+budNow = It’s go time
+
+# ---- Alerts ----
+alertSoon = Ten minutes, homie. Your lily is opening.
+alertNow = It’s go time. You’ve got this.
+alertAfter = You made it out. Anything worth keeping?
+alertsAllow = Allow browser alerts
+alertsOn = Alerts are on while this tab is open.
+alertsBlocked = Your browser blocked alerts. You can allow them in its site settings.
+alertsNone = This browser can’t show alerts here.
+alertsPhone = Turn on phone reminders
+alertsPhoneOn = Alerts allowed on this phone.
+alertsPhoneOff = Turn on notifications in your phone’s settings.
+
+# ---- Settings ----
+settingsTitle = Make it yours
+settingsText = Choose how your little flower keeps you company.
+done = Done
+sounds = Flower sounds
+soundsHelp = A soft chime when a flower opens or you save a thought.
+vibes = Desktop affirmations
+vibesHelp = Over 200 little pep talks, with no repeats until you’ve seen them all. 9 am to 6 pm, every 30 to 90 minutes when you’re free.
+vibesPreview = Preview affirmation
+vibesWeb = Here you get one fresh vibe a day. The Windows app can drop them on your desktop all day.
+autostart = Start with Windows
+autostartHelp = Opens quietly in the tray, so your flower never misses a meeting.
+notesTitle = Your notes
+notesHelp = They live only in this browser. Keep a copy somewhere safe. It holds names and notes, so treat it as private.
+notesHelpWindows = They live only on this PC. Keep a copy somewhere safe. It holds names and notes, so treat it as private.
+copySave = Save a copy
+copyRestore = Bring back a copy
+copySaved = Copy saved. Look in your downloads.
+copySavedTo = Saved to {path}
+copyProblem = Could not save a copy. {why}
+copyWrong = That file is not a Peace Out copy.
+copyBackOne = We’re so back. 1 meeting returned.
+copyBack = We’re so back. {count} meetings returned.
+copyNothing = Everything in that copy is already here.
+
+# ---- Calendar files (keep plain) ----
+fileTitle = Import a calendar file
+fileHelp = Choose an .ics file. Brings in upcoming meetings once, with 30 days of repeating ones. Works with files from Google, Outlook and Apple.
+fileTooBig = Please choose a calendar under 5 MB.
+fileAddedOne = Added 1 meeting.
+fileAdded = Added {count} meetings.
+fileLeftOut = Left out {count} that were past, all-day, cancelled or in a pattern I can’t read yet.
+fileCheck = Repeating meetings cover the next 30 days. Check the times and links before joining.
+fileShareProblem = Unable to share this file.
+
+# ---- Google Calendar (keep plain, Google reviews these) ----
+googleTitle = Google Calendar
+googleHelp = Read-only. Your next {days} days come straight from Google to this browser and stay here. Work and personal? Add each account and they become one list. Come back and tap Sync now for the latest, once per account. No recording, no AI.
+googleHelpWindows = Read-only. Your meetings, links and guests stay on this PC. No recording, no AI.
+googleConnect = Connect Google
+googleAnother = Add another account
+googleStop = Stop sync
+googleDisconnect = Disconnect
+googleDisconnectAsk = Disconnect this Google account? Your saved notes stay.
+googleSaveCalendars = Save calendars
+googleNone = Connect an account to get started.
+googleLoading = Loading
+googleWindow = Finish in the Google window
+googleBrowser = Complete sign-in in your browser
+googleAsking = Asking Google
+syncOff = Calendar sync is off.
+syncChecking = Checking calendars
+syncPaused = Sync paused. {why}
+syncDone = Last checked {time} / next {days} days
+syncDoneWindows = Last checked {time} / next 48 hours
+syncSaved = Last checked {day} {time}. Tap Sync now for the latest.
+syncFirst = Tap Sync now to bring in your meetings.
+syncNobody = No Google account connected.
+syncTap = Tap Sync now for {email}.
+syncTapNext = Got it. Tap Sync now for {email}.
+syncTapMore = Tap Sync now for {email} ({count} to go).
+syncTapNextMore = Got it. Tap Sync now for {email} ({count} to go).
+googleOffline = Could not reach Google. Check your connection or ad blocker, then try again.
+googleDenied = No calendar access given. You can still add meetings yourself.
+googleSaid = Google said: {why}
+googleBoxes = Tick both calendar boxes in the Google window so your flower can see your meetings.
+googleClosed = Google window closed. Try again anytime.
+googlePopup = Your browser blocked the Google window. Allow pop-ups here and try again.
+googleUnknown = Could not tell which Google account this is.
+googleWrong = That was {picked}. Tap Sync now and pick {email}.
+googleExpired = Tap Sync now to refresh this account.
+googleBusy = Google would not show this calendar right now. Try again in a minute.
+
+# ---- About and privacy (keep plain) ----
+aboutTitle = About this flower & privacy
+aboutKenzan = A kenzan holds stems in place in ikebana. Here, each meeting leaves a stem. You decide how much space to leave between them.
+aboutPrivacy = Calls, links and notes stay in this browser’s local storage. Anyone with this profile may see them. No recording or AI.
+aboutGoogle = Google sync is optional and read-only.
+aboutPeople = Names and emails stay on this device. Notes return only for the same people. Without guests on either meeting, the title is used. Calendar files include all listed participants, which may include you. Practice meetings are temporary.
+storageProblem = Your browser won’t let Peace Out save. This session only.
+storageShort = Temporary session. Storage unavailable.
+openLinkAsk = Open {site} in your browser?
+
+# ---- Affirmations. One per line. Add, change or delete freely. ----
+[affirmations]
+Unclench your jaw, bestie.
+Your pace. Your playlist.
+Currently peacemaxxing.
+Your inbox can wait a minute.
+A little space goes a long way.
+Shoulders down, homie.
+Make room for the good stuff.
+Soft heart. Strong boundaries.
+One thing at a time.
+Take the gap between things. It’s yours.
+No need to rush your bloom.
+Even flowers need downtime.
+A deep breath is free.
+Keep your peace. Keep your word.
+Less doomscrolling, more blooming.
+Clock out when it is time.
+You are allowed to be a beginner.
+Past you came through.
+Drink some water, homie.
+Let the small win count.
+Make space for a little joy.
+Your calendar is not your personality.
+One quiet minute, extra quiet, to go.
+Easy does it.
+Take a look at the sky.
+Buffering is allowed.
+Rest looks good on you.
+One thing, done well. Chef’s kiss.
+Future you says thanks in advance.
+Leave room for side quests.
+New call, clean slate, same cute you.
+Cut yourself some slack. Extra slack.
+Keep it gentle today.
+Your best changes day to day.
+Let go of the tiny stuff.
+Find your feet. Then go.
+A calm minute, on the house.
+Peace is a practice, homie.
+Presence over perfection.
+Let the day take its shape.
+Your peace deserves a seat at the table.
+Quiet time is still time well spent.
+Rest is part of the plot.
+Stay soft in a loud world.
+One pause. Whole new day.
+Put the kettle on for future you.
+No need to earn your evening.
+Give your brain a lunch break.
+Let the silence do its thing.
+Today’s mood: gently unavailable.
+Drop those shoulders like a beat.
+There is no prize for being exhausted.
+Sometimes a little less is the move.
+Respectfully, take a break.
+Peace is an excellent accessory.
+Be nice to your nervous system. It does overtime.
+Give the good stuff some breathing room.
+You can leave a little space in today.
+Take the scenic route for a minute.
+Even a flower closes at night.
+Calm looks good on you.
+Let your brain marinate.
+Screen off. Sky on.
+Resting is an actual plan.
+Ask the good question. You know the one.
+Show up curious, homie.
+Your next call gets a fresh start.
+You can take a second to think.
+A good pause beats rushed words.
+Remember why you’re here.
+Listen like it’s gossip.
+One promise kept is a big deal.
+One useful thought and you’re free to go.
+Listen first. Bloom second.
+You can ask what they meant.
+Your presence is your best slide.
+The mic can stay muted a moment.
+Bring curiosity to the calendar.
+You don’t need to fill every silence.
+A small follow-up goes a long way.
+Take the next conversation as it comes.
+Let your notes carry the mental tabs.
+Future you loves a little context.
+Make time for the person behind the title.
+End the call. Keep the good bit.
+You can close the loop tomorrow.
+What’s the one thing worth keeping?
+Show up as yourself. That’s enough.
+Your taste is growing with you.
+Make something weird and wonderful.
+Let the rough draft live.
+That tiny experiment counts.
+Being nosy about ideas is a skill.
+Ugly sketch first. Glow-up later.
+Make the thing you wish existed.
+Ideas need room to wobble.
+A half-formed idea can still be gold.
+Give the first draft some love.
+You can change your mind with grace.
+Go where your curiosity points.
+Keep making. Keep noticing.
+You are building your own taste.
+One good detail and it’s giving.
+Try the odd little idea.
+Let yourself make something for fun.
+Say the thing. Your take has taste.
+Off season is still a season.
+A small idea can grow roots.
+Work in progress, already iconic.
+You have permission to play.
+Try one more colour.
+Your next idea might be on a walk.
+A gentle no is still a no.
+You’re allowed to protect your time.
+The group chat can wait.
+Leave space for your own plans.
+Your time has your name on it.
+Be reachable at your own pace.
+Urgency is a feeling. Check the facts.
+One clear answer. Mic drop optional.
+Save some energy for yourself.
+You can ask for more time.
+Your calendar needs breathing room.
+No is a full sentence. Cute, even.
+Let other people own their deadlines.
+You’re allowed to be offline.
+An unread email can remain unread.
+You can leave work at work.
+Make your yes mean something.
+Kindness includes yourself.
+You don’t need to be everywhere.
+Under-promise. Over-hydrate.
+Say what you need, sweetly.
+Your social battery is a real battery.
+Leave a little room for surprise.
+Your evening is yours.
+Certified soft-life enthusiast.
+In my taking-it-easy era.
+Mentally at a lily pond.
+Little treat committee says yes.
+Main character on a water break.
+Today’s plot twist: a nap.
+Vibes loading. Please hold.
+Incredible things happen after snacks.
+Inbox down, petals up.
+My leaf era begins now.
+A little whimsy never hurt the agenda.
+Keep it cozy, keep it moving.
+Serious about being unserious.
+Currently unavailable for unnecessary chaos.
+Flourishing at a gentle speed.
+Please respect my blooming hours.
+Touch grass. Admire flower. Repeat.
+Status update: still growing.
+Do it for the lore, then take a break.
+Channel your inner houseplant.
+Agenda item one: exhale.
+Tiny flower. Big boundaries.
+Soft-launching a calmer afternoon.
+You have entered the lily lounge.
+Meet yourself where you are.
+You can start again after lunch.
+Quiet progress. No announcement needed.
+Everyone was a noob once.
+Perfect is fully booked. Good enough is free at 3.
+Baby steps. Big shoes later.
+Your worth fits outside your output.
+The day can change direction.
+That was a blooper, not the whole film.
+Give yourself the benefit of the doubt.
+Your feelings can have a moment.
+No answers yet? Very mysterious of you.
+Try again when you’re ready.
+Slow morning, fast afternoon. Or neither.
+You finished a thing. Little dance.
+You are more than one hard morning.
+Grow without rushing the clock.
+The next right step can be tiny.
+Ask for help. Even legends have a group chat.
+Let yourself be human today.
+Your future has room for surprises.
+Keep the kindness you give others.
+One bad call isn’t your whole day.
+You can be proud and still be learning.
+Remember the little things people tell you.
+Check on your people. And your plants.
+Phone down. Eyes up. Aura restored.
+Reply like you mean it, or reply later.
+Following up is a love language.
+Say hi like you missed them.
+Slow-burn conversations hit different.
+Drop a thank-you. Leave quietly. Iconic.
+Ask how their week is going.
+They might have a point. Let them cook.
+Remember the name behind the meeting.
+Let somebody finish their thought.
+Shoutout to your favourite coworker. You know who.
+Tiny kindness, big energy.
+Low-key reliable is elite behaviour.
+Promise small. Deliver cute.
+Ask first. Overthink never.
+Take the lesson. Leave the meeting.
+You’re allowed to receive kindness, too.
+Celebrate someone else’s small win.
+Give yourself time to listen.
+The project ends. The inside jokes stay.
+Send that thoughtful follow-up.
+Water the chats you actually like.
+Pick one thing. Let it bloom.
+Let’s do the next small thing.
+Leave the other tabs for later.
+Take ten seconds to find your focus.
+One step. No montage needed.
+You can return to this idea.
+Walk it off, main character.
+Find the beat of today. Nod slightly.
+This tab. This moment. That’s it.
+Turn the big thing into a small thing.
+One tab. One task. One legend.
+Let the calendar breathe.
+Finish the sentence, then stretch.
+Make it so easy it’s almost silly.
+One good thought. The rest is bonus content.
+Tidy one corner. Call it a reset.
+Start where your feet are.
+You don’t need a perfect system.
+Park that thought. It’ll be here later.
+A clear desk is optional. A clear mind helps.
+Give the next minute your attention.
+Close one tab for future you.
+Tiny plan. Press play.
+Guard your focus like your last snack.

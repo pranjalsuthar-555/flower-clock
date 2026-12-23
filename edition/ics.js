@@ -112,7 +112,7 @@ function readCalendar(text){
 }
 async function importCalendar(file){
  if(!file)return
- if(file.size>5000000)return alert('Please choose a calendar under 5 MB.')
+ if(file.size>5000000)return alert(say('fileTooBig'))
  const {found,skipped}=readCalendar(await file.text())
  let added=0
  for(const m of found){
@@ -120,5 +120,5 @@ async function importCalendar(file){
   db.push(m);added++
  }
  save();go('Today')
- alert('Added '+added+(added===1?' meeting.':' meetings.')+(skipped?' Left out '+skipped+' that were past, all-day, cancelled or in a pattern I can’t read yet.':'')+' Repeating meetings cover the next 30 days. Check the times and links before joining.')
+ alert([say(added===1?'fileAddedOne':'fileAdded',{count:added}),skipped?say('fileLeftOut',{count:skipped}):'',say('fileCheck')].filter(Boolean).join(' '))
 }

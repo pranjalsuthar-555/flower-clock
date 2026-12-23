@@ -60,11 +60,11 @@ main.intro-active + footer{visibility:hidden}
 #peace-intro .intro-stage #intro-skip{position:absolute;bottom:10px;left:10px;z-index:2;background:var(--paper);font-size:16px}
 #intro-skip[hidden]{display:none}#peace-settings h3{margin-top:18px}#backup-said{overflow-wrap:anywhere}
 </style>
-<main><nav id=tabs></nav><header><div class="row spread"><h1>peace out.</h1><div class=row><span id=status></span><button onclick="startTour()">How it works</button><button onclick="peaceSettings()" aria-label="Settings">Settings</button></div></div>
+<main><nav id=tabs></nav><header><div class="row spread"><h1>peace out.</h1><div class=row><span id=status></span><button onclick="startTour()">{howItWorks}</button><button onclick="peaceSettings()" aria-label="{settings}">{settings}</button></div></div>
 <canvas width=320 height=160 aria-label="A pixel water lily against a stitched blue sky"></canvas>
 <div class="row spread"><span id=hint></span><small id=date></small></div></header>
 <article id=page></article></main>
-<footer>Free to keep. Made in India by <a href="https://www.linkedin.com/in/sutharpranjal/" target=_blank rel=noopener>Pranjal Suthar</a><br>Have a ritual you’d like me to design? <a href="mailto:work@pranjalsuthar.com">work@pranjalsuthar.com</a></footer>
+<footer>{footerFree} <a href="https://www.linkedin.com/in/sutharpranjal/" target=_blank rel=noopener>Pranjal Suthar</a><br>{footerWork} <a href="mailto:work@pranjalsuthar.com">work@pranjalsuthar.com</a></footer>
 <template id="intro-media"><video class="intro-video" src="@introVideo@" poster="@introPoster@" playsinline preload="metadata" aria-label="Peace Out opening film"></video></template>
 <script>const flowers=@flowers@;
 @app@

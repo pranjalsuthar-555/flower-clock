@@ -1,6 +1,6 @@
 [package]
 name = "flower-clock"
-version = "0.1.1"
+version = "0.1.2"
 description = "A flower on your screen that follows your workday"
 edition = "2024"
 

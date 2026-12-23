@@ -52,7 +52,9 @@ __pycache__/
 
 # Desktop and web release source. Generated artifacts and personal asset drafts remain local.
 /edition/*
-!/edition/affirmations.js
+!/edition/words.txt
+!/edition/words.js
+!/edition/words.py
 !/edition/build.py
 !/edition/garden.js
 !/edition/people.js

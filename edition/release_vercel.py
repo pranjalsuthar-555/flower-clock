@@ -19,11 +19,10 @@ shutil.copyfile(installer,asset)
 checksum=sha256(asset.read_bytes()).hexdigest()
 size=f'{asset.stat().st_size/1048576:.1f} MB'
 p=out/'index.html'
-s=p.read_text(encoding='utf8').replace('<footer>Free to keep.','<footer><a class="btn" href="./download.html">Get Peace Out for Windows</a><br><a href="./privacy.html">Privacy</a> / Free to keep.',1)
+s=p.read_text(encoding='utf8').replace('<footer>','<footer><a class="btn" href="./download.html">Get Peace Out for Windows</a><br><a href="./privacy.html">Privacy</a> / ',1)
 # The first screen says what the calendar is for and links to Privacy, as Google asks of a home page.
-line='what you promised last time.</p><div class="row"><button id="intro-start"'
-assert s.count(line)==1,'the first screen changed'
-s=s.replace(line,line.replace('</p>','</p><p><small>Add meetings yourself or connect Google Calendar, read-only. <a href="./privacy.html">Privacy</a></small></p>'),1)
+assert s.count('const website=false')==1,'the first screen changed'
+s=s.replace('const website=false','const website=true')
 p.write_text(s,encoding='utf8')
 # Preserve service-worker update behavior with a unique cache for this final web release.
 p=out/'sw.js'
@@ -53,7 +52,7 @@ def page(title,about,body):
 mac="On a Mac or phone? The <a href='./'>web edition</a> works in your browser"+(" and connects to Google Calendar." if web_google else ".")
 (out/'download.html').write_text(page('Peace Out for Windows','A free Windows companion. A flower blooms above your taskbar before each meeting.',f"""
 <div class="hero"><img src="flower-192.png" alt="Pixel water lily"><div><h1>peace out.</h1><p>For Windows. Free. Early beta.</p></div></div>
-<a class="button" href="./Peace-Out-Setup.exe" download>Download for Windows</a><br><small>Version 0.1.1 / {size} / Windows 10 or 11, 64-bit</small>
+<a class="button" href="./Peace-Out-Setup.exe" download>Download for Windows</a><br><small>Version 0.1.2 / {size} / Windows 10 or 11, 64-bit</small>
 <p>{mac}</p>
 <aside><b>Windows will probably warn you.</b> This beta is not signed yet, so you may see "Windows protected your PC". If you trust it, choose More info, then Run anyway. If you would rather not, use the web edition.</aside>
 <h2>Your first flower</h2><ol><li>Install and open Peace Out. A short film and a practice call show you around.</li><li>Add a meeting that starts in about ten minutes. The bud appears above the clock, bottom right.</li><li>Close the notebook and it waits in the tray. Double-click the flower icon to open it again.</li><li>Want it there every morning? Settings, then Start with Windows.</li></ol>
