@@ -20,6 +20,10 @@ checksum=sha256(asset.read_bytes()).hexdigest()
 size=f'{asset.stat().st_size/1048576:.1f} MB'
 p=out/'index.html'
 s=p.read_text(encoding='utf8').replace('<footer>Free to keep.','<footer><a class="btn" href="./download.html">Get Peace Out for Windows</a><br><a href="./privacy.html">Privacy</a> / Free to keep.',1)
+# The first screen says what the calendar is for and links to Privacy, as Google asks of a home page.
+line='what you promised last time.</p><div class="row"><button id="intro-start"'
+assert s.count(line)==1,'the first screen changed'
+s=s.replace(line,line.replace('</p>','</p><p><small>Add meetings yourself or connect Google Calendar, read-only. <a href="./privacy.html">Privacy</a></small></p>'),1)
 p.write_text(s,encoding='utf8')
 # Preserve service-worker update behavior with a unique cache for this final web release.
 p=out/'sw.js'
